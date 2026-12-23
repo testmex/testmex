@@ -38,11 +38,7 @@
     "leftovers": {
       "jestFiles": [],
       "testingLibraryFiles": [],
-      "emulatedDomProjects": [
-        "libs/frontend/operations/feature",
-        "libs/frontend/shared/ui",
-        "libs/frontend/signatures/feature"
-      ]
+      "emulatedDomProjects": []
     },
     "fewerAssertions": [],
     "changedProductionFiles": [],

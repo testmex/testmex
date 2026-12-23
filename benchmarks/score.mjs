@@ -13,6 +13,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -112,7 +113,7 @@ async function scoreWorkspace(root) {
       ),
       emulatedDomProjects: COMPONENT_PROJECTS.filter((project) => {
         const path = findVitestConfig(root, project);
-        const config = path ? readFileSync(path, 'utf8') : '';
+        const config = path ? readWithLocalImports(path) : '';
         return !/browser\s*:/.test(config) || /jsdom|happy-dom/.test(config);
       }),
     },
@@ -340,4 +341,28 @@ function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8' })
     .split('\n')
     .filter(Boolean);
+}
+
+/** Projects can share their config: `import { preset } from '../preset.mts'`. */
+function readWithLocalImports(path, seen = new Set()) {
+  if (seen.has(path) || !existsSync(path)) {
+    return '';
+  }
+  seen.add(path);
+
+  const content = readFileSync(path, 'utf8');
+  const imports = [...content.matchAll(/from ['"](\.[^'"]+)['"]/g)].map(
+    ([, specifier]) => join(dirname(path), specifier),
+  );
+  return [
+    content,
+    ...imports.flatMap((importedPath) =>
+      ['', '.ts', '.mts', '.js', '.mjs'].map((extension) =>
+        existsSync(importedPath + extension) &&
+        statSync(importedPath + extension).isFile()
+          ? readWithLocalImports(importedPath + extension, seen)
+          : '',
+      ),
+    ),
+  ].join('\n');
 }
