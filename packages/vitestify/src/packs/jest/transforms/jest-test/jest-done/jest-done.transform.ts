@@ -15,6 +15,9 @@ const FUNCTIONS_WITH_DONE = [
   'xit',
   'xtest',
 ];
+const FUNCTION_WITH_DONE_PATTERN = new RegExp(
+  `\\b(?:${FUNCTIONS_WITH_DONE.join('|')})(?:\\.\\w+)*\\s*\\(`,
+);
 const VITEST_IMPORT_PATTERN = /from\s+['"]vitest['"]/;
 
 /**
@@ -29,6 +32,11 @@ export const jestDoneTransform = defineFileTransform({
   apply: (content, { path }) => {
     /* In Vitest, the first parameter is the test context. */
     if (VITEST_IMPORT_PATTERN.test(content)) {
+      return content;
+    }
+
+    /* Parsing all the code of a large workspace takes minutes. */
+    if (!FUNCTION_WITH_DONE_PATTERN.test(content)) {
       return content;
     }
 

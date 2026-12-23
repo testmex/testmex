@@ -15,6 +15,11 @@ export const jestEachTitleTransform = defineFileTransform({
   name: 'jest-each-title',
   fileTags: (tags) => isTransformable(tags),
   apply: (content, { path }) => {
+    /* Parsing all the code of a large workspace takes minutes. */
+    if (!content.includes('%p')) {
+      return content;
+    }
+
     const editor = new SgEditor(content, langFromPath(path));
 
     for (const call of editor.root.findAll({
