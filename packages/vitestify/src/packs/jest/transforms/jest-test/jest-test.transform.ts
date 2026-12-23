@@ -1,4 +1,5 @@
 import { basename, dirname, join } from 'node:path/posix';
+import { stripVTControlCharacters } from 'node:util';
 import type { JsonTestReport } from '../../../../core/models/test-report';
 import type { ActivityStep } from '../../../../core/models/progress-tracker/activity-step';
 import {
@@ -203,7 +204,7 @@ function _parseFailures(
 
 /** Agents do not need the frames of the test runner. */
 function _truncateMessage(message: string): string {
-  return message
+  return stripVTControlCharacters(message)
     .split('\n')
     .filter((line) => !/^\s+at .*(?:node_modules|<anonymous>)/.test(line))
     .slice(0, MAX_FAILURE_MESSAGE_LINES)

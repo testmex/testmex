@@ -215,8 +215,33 @@ ${remainingProjects
   .join('\n')}`
   }
 
-${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}
+${_formatSharedErrors(projects)}${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}
 `;
+}
+
+/** Fixing these once, e.g. in the config, unlocks many files. */
+function _formatSharedErrors(projects: HandoffProject[]): string {
+  const sharedErrors = _groupByFailures(
+    projects.flatMap(({ rolledBack }) => rolledBack),
+  ).filter(
+    ({ files }) =>
+      projects.filter(({ rolledBack }) =>
+        rolledBack.some((file) => files.includes(file)),
+      ).length > 1,
+  );
+
+  return sharedErrors
+    .map(
+      ({ failures, files }) => `\
+${files.length} files of many projects fail with the same error. Fix it first:
+
+\`\`\`
+${failures}
+\`\`\`
+
+`,
+    )
+    .join('');
 }
 
 function _formatProject(project: HandoffProject): string {
@@ -281,15 +306,34 @@ function _formatRolledBackFiles(project: HandoffProject): string[] {
     `## Rolled back
 
 These files failed on Vitest. Follow the [recipe](${_linkFromProject(project, recipePath)}), starting from the attempt.`,
-    ...rolledBack.map(
-      ({ attempt, failures, path }) => `\
-${relative(project.path, path)} ([attempt](${_linkFromProject(project, attempt)})):
+    ..._groupByFailures(rolledBack).map(
+      ({ failures, files }) => `\
+${files
+  .map(
+    ({ attempt, path }) =>
+      `${files.length > 1 ? '- ' : ''}${relative(project.path, path)} ([attempt](${_linkFromProject(project, attempt)}))`,
+  )
+  .join('\n')}${files.length > 1 ? '' : ':'}
 
 \`\`\`
-${_formatFailures(failures)}
+${failures}
 \`\`\``,
     ),
   ];
+}
+
+/** Files often fail for the same reason, e.g. something missing in the config. */
+function _groupByFailures(
+  rolledBack: HandoffProject['rolledBack'],
+): Array<{ failures: string; files: HandoffProject['rolledBack'] }> {
+  const groups = new Map<string, HandoffProject['rolledBack']>();
+
+  for (const file of rolledBack) {
+    const failures = _formatFailures(file.failures);
+    groups.set(failures, [...(groups.get(failures) ?? []), file]);
+  }
+
+  return [...groups].map(([failures, files]) => ({ failures, files }));
 }
 
 function _getFilesToEdit({ rolledBack, tasks }: HandoffProject): string[] {

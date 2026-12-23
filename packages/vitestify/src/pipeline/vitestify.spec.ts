@@ -9,6 +9,25 @@ import {
 import { nxWorkspaceMother } from '../packs/nx/nx-workspace-infra.mother';
 import { Vitestify } from './vitestify';
 
+const JEST_COMMAND = [
+  'npx',
+  'jest',
+  '--ci',
+  '--json',
+  '--coverage=false',
+  '--config',
+  'jest.config.ts',
+];
+const VITEST_COMMAND = [
+  'npx',
+  'vitest',
+  'run',
+  '--reporter=json',
+  `--reporter=${HANG_GUARD_REPORTER_PATH}`,
+  '--config',
+  'vitest.config.mts',
+];
+
 describe(Vitestify, () => {
   it('applies transforms and commits', async () => {
     const { configureWorkspace, fileSystem, vitestify } = setUp();
@@ -110,6 +129,82 @@ Error: 💥
 npx @testmex/vitestify --check --project libs/recipe
 \`\`\`
 `);
+  });
+
+  it('does not repeat an error that many files have', async () => {
+    const { fileSystem, vitestify } = await setUpWithFailingTest({
+      vitestReport: JSON.stringify({
+        testResults: ['a', 'b'].map((name) => ({
+          name: `/workspace/libs/recipe/src/${name}.spec.ts`,
+          status: 'failed',
+          message: '\u001b[31mError:\u001b[39m 💥',
+        })),
+      } satisfies VitestJsonReport),
+    });
+
+    await vitestify.report();
+
+    expect(
+      await fileSystem.maybeReadFile(
+        relativePath('.vitestify/projects/libs__recipe.md'),
+      ),
+    ).toContain(`
+- src/a.jest.cts ([attempt](../attempts/libs/recipe/src/a.spec.ts.attempt))
+- src/b.jest.cts ([attempt](../attempts/libs/recipe/src/b.spec.ts.attempt))
+
+\`\`\`
+Error: 💥
+\`\`\`
+`);
+  });
+
+  it('starts with errors that many projects have', async () => {
+    const message = 'Error: 💥';
+    const { commandRunner, fileSystem, vitestify } = setUp();
+    fileSystem.configure({
+      [relativePath('package.json')]: '{}',
+      ...Object.fromEntries(
+        ['cart', 'recipe'].flatMap((name) => [
+          [
+            relativePath(`libs/${name}/jest.config.ts`),
+            `module.exports = { displayName: '${name}' };`,
+          ],
+          [relativePath(`libs/${name}/a.spec.ts`), `it('a', () => jest.fn());`],
+        ]),
+      ),
+    });
+    commandRunner.configure([
+      {
+        command: ['npm', 'add', '-D', 'vite-tsconfig-paths', 'vitest'],
+        output: '',
+      },
+      ...['cart', 'recipe'].flatMap((name) => {
+        const cwd = relativePath(`libs/${name}`);
+        const createReportWith = (status: string) =>
+          JSON.stringify({
+            testResults: [
+              { name: `/workspace/${cwd}/a.spec.ts`, status, message },
+            ],
+          } satisfies VitestJsonReport);
+        return [
+          { command: JEST_COMMAND, cwd, output: createReportWith('passed') },
+          { command: VITEST_COMMAND, cwd, output: createReportWith('failed') },
+        ];
+      }),
+    ]);
+
+    await vitestify.report();
+
+    expect(
+      await fileSystem.maybeReadFile(relativePath('.vitestify/HANDOFF.md')),
+    ).toContain(`
+2 files of many projects fail with the same error. Fix it first:
+
+\`\`\`
+Error: 💥
+\`\`\`
+
+1. Read the`);
   });
 
   it('lists the lines to migrate per file', async () => {
@@ -250,7 +345,8 @@ export const save = () => fireEvent.click(screen.getByText('Save'));
 /** `a` can be migrated but `b` fails on Vitest. */
 async function setUpWithFailingTest({
   installError,
-}: { installError?: Error } = {}) {
+  vitestReport = createReport({ a: null, b: 'Error: 💥' }),
+}: { installError?: Error; vitestReport?: string } = {}) {
   const { commandRunner, fileSystem, vitestify } = setUp();
   const cwd = relativePath('libs/recipe');
   const install = [
@@ -275,30 +371,14 @@ async function setUpWithFailingTest({
       ? { command: install, error: installError }
       : { command: install, output: '' },
     {
-      command: [
-        'npx',
-        'jest',
-        '--ci',
-        '--json',
-        '--coverage=false',
-        '--config',
-        'jest.config.ts',
-      ],
+      command: JEST_COMMAND,
       cwd,
       output: createReport({ a: null, b: null }),
     },
     {
-      command: [
-        'npx',
-        'vitest',
-        'run',
-        '--reporter=json',
-        `--reporter=${HANG_GUARD_REPORTER_PATH}`,
-        '--config',
-        'vitest.config.mts',
-      ],
+      command: VITEST_COMMAND,
       cwd,
-      output: createReport({ a: null, b: 'Error: 💥' }),
+      output: vitestReport,
     },
   ]);
 
@@ -341,15 +421,7 @@ function setUp() {
         ...mother.buildCommands(),
         // TODO: this needs an object mother
         {
-          command: [
-            'npx',
-            'vitest',
-            'run',
-            '--reporter=json',
-            `--reporter=${HANG_GUARD_REPORTER_PATH}`,
-            '--config',
-            'vitest.config.mts',
-          ],
+          command: VITEST_COMMAND,
           cwd: relativePath('apps/my-app'),
           output: JSON.stringify({
             testResults: [],
