@@ -11,6 +11,9 @@ const jestTypeReplacements = {
   Mock: 'Mock',
 } as const;
 
+/** `jest.fn<Result, Args>()`, while Vitest takes the type of the function. */
+const MOCKS_WITH_TWO_TYPES = ['jest.fn', 'jest.Mock'];
+
 export const jestTypesTransform = defineFileTransform({
   name: 'jest-types',
   fileTags: (tags) => isTransformable(tags),
@@ -38,6 +41,21 @@ export const jestTypesTransform = defineFileTransform({
         node,
         ensureVitestTypeSymbol({ editor, symbol: replacement }),
       );
+    }
+
+    for (const node of editor.root.findAll({
+      rule: { kind: 'type_arguments' },
+    })) {
+      const [result, args, ...others] = node
+        .children()
+        .filter((child) => child.isNamed())
+        .map((child) => child.text());
+      const isMock = MOCKS_WITH_TWO_TYPES.includes(
+        node.parent()?.child(0)?.text() ?? '',
+      );
+      if (isMock && args !== undefined && others.length === 0) {
+        editor.replaceNode(node, `<(...args: ${args}) => ${result}>`);
+      }
     }
 
     return editor.commit();

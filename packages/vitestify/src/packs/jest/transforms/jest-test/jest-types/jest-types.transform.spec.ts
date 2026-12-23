@@ -37,6 +37,24 @@ import type { MockedFunction } from 'vitest';
 const spy: MockedFunction<typeof myFn> = jest.fn();`,
     );
   });
+
+  it('gives the type of the function to mocks', async () => {
+    expect(
+      await transformTestFile(
+        `const spy: jest.Mock<number, [string]> = jest.fn<number, [string]>();`,
+      ),
+    ).toBe(
+      `\
+import type { Mock } from 'vitest';
+const spy: Mock<(...args: [string]) => number> = jest.fn<(...args: [string]) => number>();`,
+    );
+  });
+
+  it('keeps mocks that already have the type of the function', async () => {
+    const content = `const spy = jest.fn<() => number>();`;
+
+    expect(await transformTestFile(content)).toBe(content);
+  });
 });
 
 function transformTestFile(content: string) {
