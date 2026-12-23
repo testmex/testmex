@@ -203,7 +203,7 @@ Run \`npx @testmex/vitestify --check\`, then \`npx @testmex/vitestify --cleanup\
 
 ${migratedCount} test files are on Vitest. ${filesToEdit.size} files in ${remainingProjects.length} projects need an agent.
 
-Vitestify already found everything there is to do: do not look for more.
+Vitestify already found the files that need an agent: do not look for others.
 
 | Project | Rolled back files | Tasks | Instructions |
 | --- | --- | --- | --- |

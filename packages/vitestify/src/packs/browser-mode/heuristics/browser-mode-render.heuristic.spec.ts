@@ -33,6 +33,33 @@ const fixture = TestBed.createComponent(Counter);
     ).toEqual(['3: TestBed.createComponent']);
   });
 
+  it('finds elements that are queried by hand', async () => {
+    expect(
+      await inspectFile(
+        browserModeRenderHeuristic,
+        `\
+import { TestBed } from '@angular/core/testing';
+const getName = () => fixture.nativeElement.querySelector('h1').textContent;
+const getRows = () => element.querySelectorAll<HTMLElement>('tr');
+const button = fixture.debugElement.query(By.css('button'));
+`,
+      ),
+    ).toEqual(['2: querySelector', '3: querySelectorAll', '4: query']);
+  });
+
+  it('accepts elements that are turned into locators', async () => {
+    expect(
+      await inspectFile(
+        browserModeRenderHeuristic,
+        `\
+import { page } from 'vitest/browser';
+const rows = page.elementLocator(container.querySelector('.rows')!);
+const results = repository.query('a');
+`,
+      ),
+    ).toEqual([]);
+  });
+
   it('accepts browser renderers', async () => {
     expect(
       await inspectFile(
