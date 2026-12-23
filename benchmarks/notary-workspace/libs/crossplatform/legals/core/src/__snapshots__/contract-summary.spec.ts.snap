@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`contract summary matches the snapshot 1`] = `
+{
+  "buyer": "Grace HOPPER et Alan TURING",
+  "createdAt": 2026-01-01T00:00:00.000Z,
+  "fees": "14 300,00 €",
+  "seller": "Ada LOVELACE",
+  "title": "Vente "Les Lilas"",
+  "toHtml": [Function],
+}
+`;
+
+exports[`contract summary matches the snapshot whatever the date 1`] = `
+{
+  "buyer": "Grace HOPPER et Alan TURING",
+  "createdAt": Any<Date>,
+  "fees": "14 300,00 €",
+  "seller": "Ada LOVELACE",
+  "title": "Vente "Les Lilas"",
+  "toHtml": [Function],
+}
+`;
+
+exports[`contract summary renders html: title 1`] = `"<h1 class="title">Vente "Les Lilas"</h1>"`;

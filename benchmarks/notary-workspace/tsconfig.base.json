@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "jest"],
+    "baseUrl": ".",
+    "paths": {
+      "@notary/shared-util": ["libs/crossplatform/shared/util/src/index.ts"],
+      "@notary/legals-core": ["libs/crossplatform/legals/core/src/index.ts"],
+      "@notary/contracts-feature": ["libs/backend/contracts/feature/src/index.ts"],
+      "@notary/shared-ui": ["libs/frontend/shared/ui/src/index.ts"]
+    }
+  }
+}
