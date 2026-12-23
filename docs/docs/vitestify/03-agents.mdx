@@ -1,0 +1,62 @@
+# Migrate with an agent
+
+Some migrations need judgment: tests that fail once on Vitest, or moving component tests to browser mode.\
+Vitestify does not edit these. It finds them, hands them over to your agent, and checks that nothing got lost.
+
+## 1. Report
+
+Ask your agent to run this from the workspace root, then to follow `.vitestify/HANDOFF.md`:
+
+```sh
+npx @testmex/vitestify --report
+```
+
+This runs Jest to record a baseline, migrates everything that is deterministic, then writes what is left in `.vitestify`:
+
+| File            | Content                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `HANDOFF.md`    | Projects that need an agent, and the workflow                                               |
+| `projects/*.md` | Self-contained instructions of each project: what to do, in which files, and at which lines |
+| `recipes/*.md`  | How to handle each kind of migration                                                        |
+| `attempts/`     | Migrated content of the tests that were rolled back, as most of the work is done in it      |
+| `report.json`   | The same information, for scripts                                                           |
+| `baseline.json` | The tests as they were on Jest                                                              |
+
+The folder ignores itself in git. Running the command again resumes the migration: it keeps the baseline and only lists what remains.
+
+### Browser mode
+
+Browser mode is opt-in:
+
+```sh
+npx @testmex/vitestify --report --with browser-mode
+```
+
+## 2. Check
+
+The agent runs the tests of each project with the command from its instructions, then:
+
+```sh
+npx @testmex/vitestify --check
+npx @testmex/vitestify --check --project libs/ui
+```
+
+The check exits with an error as long as something is off:
+
+- **remaining work**: tests still on Jest, or patterns that a task had to replace
+- **missing, unexpected, or renamed tests**, compared to what Jest ran. Test names come from the runners, so `it.each` cases count.
+- **tests that are newly skipped**
+- **tests that make fewer assertions** than before
+- **failing tests**, or a test report that is missing or older than the files
+
+When a finding is legitimate, the agent can keep it with a reason, that the check shows you:
+
+```ts
+// vitestify-ignore browser-mode-actions: scroll is not a user action
+```
+
+:::warning What the check can't see
+
+It counts assertions but does not compare them: replacing `toBe('a')` with `toBeTruthy()` is not detected. It does not detect changes in the code under test, nor unhandled errors, as Vitest only shows them in its output and exit code. Review the diff.
+
+:::

@@ -9,6 +9,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'vitestify/getting-started',
         'vitestify/scope',
+        'vitestify/agents',
       ],
     },
   ],

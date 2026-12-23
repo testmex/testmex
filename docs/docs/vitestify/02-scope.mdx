@@ -7,7 +7,7 @@ Vitestify ships four packs — **core**, **jest**, **nx**, and **angular-cli**.
 ### Core
 
 - [x] Generate `vitest.config.mts`, install dependencies, and pick environment (`jsdom`, `node`, etc.) from project heuristics.
-- [x] Clone Jest setup files for Vitest (strips `jest-preset-angular` usage).
+- [x] Clone Jest setup files for Vitest (strips `jest-preset-angular` and `@testing-library/jest-dom` as the Vitest config loads their equivalents).
 - [x] Set `tsconfig.spec.json` `module` to `preserve` when it was `commonjs`.
 - [x] Add framework setup when detected — Angular (Analog), React (`@vitejs/plugin-react`), Testing Library cleanup.
 - [x] Guard `@testing-library/jest-dom` imports so Jest and Vitest can share setup files.
@@ -30,11 +30,17 @@ Vitestify ships four packs — **core**, **jest**, **nx**, and **angular-cli**.
 
 - [x] Swap `@angular-builders/jest:run` for `@analogjs/vitest-angular:test`.
 
+### Agentic migrations
+
+Vitestify detects them, tells an agent how to handle them, and checks the result. See [Migrate with an agent](./agents).
+
+- [x] Tests that were rolled back.
+- [x] Browser mode (`--with browser-mode`): config, rendering, actions, assertions, and mocks.
+
 ## 🚧 Future Work
 
-- [ ] [Issue #19 - Add check mode for CI migration gates](https://github.com/testmex/testmex/issues/19)
+- [ ] [Issue #19 - Add check mode for CI migration gates](https://github.com/testmex/testmex/issues/19) _(`--check` is available for agents)_
 - [ ] [Issue #20 - Allow include/exclude filters for files and transforms](https://github.com/testmex/testmex/issues/20)
-- [ ] [Issue #21 - Add agentic workflow for non-trivial migrations _(e.g. browser mode)_](https://github.com/testmex/testmex/issues/21)
 - [ ] [Issue #22 - Add transform to disable Vitest test isolation](https://github.com/testmex/testmex/issues/22)
 
 ## Transform reference
@@ -44,7 +50,7 @@ Internal transform ids, useful when reading CLI output or debugging a run:
 <details>
 <summary>Core</summary>
 
-- **setup-files** — clones Jest setup files for Vitest and strips `jest-preset-angular`
+- **setup-files** — clones Jest setup files for Vitest and strips `jest-preset-angular` and `@testing-library/jest-dom`
 - **testing-library-jest-dom** — wraps `@testing-library/jest-dom` imports so they only load under Jest
 - **rename-spec-to-jest** — renames Jest tests to `.jest.cts` / `.jest.tsx`
 - **tsconfig** — sets `tsconfig.spec.json` `module` to `preserve` when it was `commonjs`
@@ -58,6 +64,7 @@ Internal transform ids, useful when reading CLI output or debugging a run:
 - **config-test-match** — points Jest `testMatch` at `.jest` extensions
 - **jest-test** — orchestrates test rewrites, runs Vitest, and rolls back on failure
   - **jest-globals-import** — rewrites `@jest/globals` imports to `vitest`
+  - **jest-done** — replaces `done` callbacks with promises, as Vitest does not wait for `done`
   - **jest-mock** — rewrites `jest.mock` and related mock APIs to `vi`
   - **jest-set-mock** — rewrites `jest.setMock` to `vi.mock`
   - **jest-set-timeout** — rewrites `jest.setTimeout` to `vi.setConfig({ testTimeout })`
@@ -84,5 +91,16 @@ Internal transform ids, useful when reading CLI output or debugging a run:
 <summary>Angular CLI</summary>
 
 - **angular-builder-jest** — swaps the Angular Jest builder for Analog Vitest
+
+</details>
+
+<details>
+<summary>Browser mode (agentic)</summary>
+
+- **browser-mode-config** — replaces `jsdom` and `happy-dom` with a browser
+- **browser-mode-render** — replaces Testing Library renderers and queries with `vitest-browser-*` and locators
+- **browser-mode-actions** — replaces `fireEvent` and `@testing-library/user-event` with browser actions
+- **browser-mode-assertions** — replaces `waitFor`, `findBy*`, and jest-dom matchers with assertions that retry
+- **browser-mode-mocks** — replaces spies on module namespaces, which are sealed in a browser
 
 </details>
