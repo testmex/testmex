@@ -26,7 +26,9 @@ import { AgentTaskPlanner } from './agent-task-planner';
 import { Analyzer } from './analyzer';
 import { BaselineRecorder } from './baseline-recorder';
 import { Checker } from './checker';
+import { DoneProjectsTester } from './done-projects-tester';
 import { HandoffWriter } from './handoff-writer';
+import { JestCleaner, type CleanupResult } from './jest-cleaner';
 import { Transformer, type TransformerResult } from './transformer';
 
 export class Vitestify {
@@ -47,6 +49,7 @@ export class Vitestify {
   private readonly _scanner: Scanner;
   private readonly _silentScanner: Scanner;
   private readonly _commandRunner: CommandRunner;
+  private readonly _doneProjectsTester: DoneProjectsTester;
   private readonly _progressReporter: ProgressReporter | null;
   private readonly _progressTracker: ProgressTracker;
 
@@ -86,6 +89,11 @@ export class Vitestify {
       fileSystem,
       log,
     });
+    this._doneProjectsTester = new DoneProjectsTester({
+      commandRunner,
+      fileSystem,
+      log,
+    });
     this._analyzer = new Analyzer({
       heuristics: this._packs.flatMap((pack) => pack.heuristics),
       progressTracker: this._progressTracker,
@@ -120,10 +128,12 @@ export class Vitestify {
       agentTransforms,
     }).plan(workspace);
 
-    return new HandoffWriter({
+    const handoff = await new HandoffWriter({
       agentTransforms,
       fileSystem: this._fileSystem,
     }).write({ groups, rolledBackFiles, tasksByProject, workspace });
+    await this._doneProjectsTester.test(handoff);
+    return handoff;
   }
 
   /** Checks that the migration is complete and did not lose any test. */
@@ -143,6 +153,21 @@ export class Vitestify {
       projectFilter: project,
       workspace,
     });
+  }
+
+  /** Removes what only Jest was using, if the migration is complete. */
+  async cleanup(): Promise<CleanupResult> {
+    const { issues } = await this.check();
+    if (issues.length > 0) {
+      throw new Error(
+        `The migration is not done (${issues.length} issues). Run \`npx @testmex/vitestify --check\` for details.`,
+      );
+    }
+
+    return new JestCleaner({
+      commandRunner: this._commandRunner,
+      fileSystem: this._fileSystem,
+    }).clean(await this._silentScanner.scanWorkspace());
   }
 
   private async _migrate({

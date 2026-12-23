@@ -4,6 +4,7 @@ import { handoffPaths } from './core/domain/handoff-paths';
 import { parseCliArgs, USAGE } from './cli-args';
 import { formatCheckResult } from './pipeline/format-check-result';
 import { isDone } from './pipeline/handoff-writer';
+import { formatCleanupResult } from './pipeline/jest-cleaner';
 import { Vitestify } from './pipeline/vitestify';
 
 main().catch((error) => {
@@ -37,6 +38,10 @@ async function main(): Promise<void> {
       );
       return;
     }
+
+    case 'cleanup':
+      console.log(formatCleanupResult(await new Vitestify().cleanup()));
+      return;
 
     case 'check': {
       const result = await new Vitestify().check({ project: args.project });

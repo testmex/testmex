@@ -38,6 +38,12 @@ test: {
 
 Do not rename test files for this: write `include` patterns that match the existing names.
 
-If the first run reloads because Vite discovers new dependencies ("optimized dependencies changed"), list them in `optimizeDeps.include`.
+The first run reloads tests, and can make them fail, when Vite discovers dependencies while they run. List them from the start. With React:
+
+```ts
+optimizeDeps: {
+  include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'vitest-browser-react'],
+},
+```
 
 `process`, `global`, and `require` do not exist in a browser. If the code under test reads `process.env.X`, use `define: { 'process.env.X': JSON.stringify('…') }` in the config.

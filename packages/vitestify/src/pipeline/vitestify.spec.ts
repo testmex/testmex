@@ -137,6 +137,22 @@ describe(Vitestify, () => {
     });
   });
 
+  it('does not clean up when the migration is not done', async () => {
+    const { fileSystem, vitestify } = await setUpWithFailingTest();
+    await vitestify.report();
+
+    await expect
+      .soft(vitestify.cleanup())
+      .rejects.toThrow('The migration is not done');
+    expect
+      .soft(
+        await fileSystem.maybeReadFile(
+          relativePath('libs/recipe/jest.config.ts'),
+        ),
+      )
+      .not.toBeNull();
+  });
+
   it('can not check without a report', async () => {
     const { vitestify } = setUp();
 

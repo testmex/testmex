@@ -355,11 +355,19 @@ function _checkStatuses({
   collector: IssueCollector;
   path: RelativePath;
   tests: Array<{
-    before: { status: string } | null;
+    before: { name: string; status: string } | null;
     after: { name: string; status: string };
   }>;
 }): void {
   for (const { after, before } of tests) {
+    if (/%p/.test(after.name) && !(before && /%p/.test(before.name))) {
+      collector.issue(
+        'unexpected-test',
+        path,
+        `"${after.name}" has a placeholder that Vitest does not support: use %j instead of %p`,
+      );
+    }
+
     if (after.status === 'failed') {
       const message = `"${after.name}" fails`;
       if (before?.status === 'failed') {

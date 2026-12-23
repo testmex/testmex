@@ -35,6 +35,10 @@ describe(parseCliArgs, () => {
       .toEqual({ command: 'check', project: 'libs/ui' });
   });
 
+  it('cleans up', () => {
+    expect(parseCliArgs(['--cleanup'])).toEqual({ command: 'cleanup' });
+  });
+
   it('shows help', () => {
     expect(parseCliArgs(['--check', '--help'])).toEqual({ command: 'help' });
   });
@@ -42,7 +46,7 @@ describe(parseCliArgs, () => {
   it('refuses options that would be ignored', () => {
     expect
       .soft(() => parseCliArgs(['--report', '--check']))
-      .toThrow('--report and --check are exclusive.');
+      .toThrow('--report, --check, and --cleanup are exclusive.');
     expect
       .soft(() => parseCliArgs(['--with', 'browser-mode']))
       .toThrow('--with requires --report.');

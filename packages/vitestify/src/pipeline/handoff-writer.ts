@@ -26,9 +26,9 @@ const ROLLED_BACK_RECIPE = {
 
 /**
  * Below this number of files to edit, starting subagents costs more than it
- * saves as each of them has to discover the workspace.
+ * saves. Above, a single agent keeps on reading again all it has read so far.
  */
-const SUBAGENTS_FILE_THRESHOLD = 30;
+const SUBAGENTS_FILE_THRESHOLD = 10;
 
 export class HandoffWriter {
   private readonly _agentTransforms: AgentTransform[];
@@ -194,7 +194,7 @@ function _formatSummary(handoff: Handoff): string {
 
 ${migratedCount} test files are on Vitest. Nothing is left to do.
 
-Run the test command of each project in \`${handoffPaths.report}\`, then \`npx @testmex/vitestify --check\`.
+Run \`npx @testmex/vitestify --check\`, then \`npx @testmex/vitestify --cleanup\` to remove Jest.
 `;
   }
 
@@ -218,10 +218,11 @@ ${remainingProjects
 
 ${
   filesToEdit.size > SUBAGENTS_FILE_THRESHOLD && remainingProjects.length > 1
-    ? `1. Start one subagent per project, or per group of small projects. Give it only the path of its instructions file: it is self-contained.`
+    ? `1. Install the dependencies that recipes ask for (see \`${dirname(handoffPaths.recipe('_'))}\`), before starting subagents: they can't do it at the same time. Then, start one subagent per project, in parallel, and handle projects with a few files yourself. Give it only the path of its instructions file: it is self-contained. Do not read the files of its project, neither before nor after.`
     : `1. Handle projects one after the other in this session, following their instructions file. There is not enough work to make subagents worth it.`
 }
-2. When all projects are done, run \`npx @testmex/vitestify --check\` and fix what it reports.
+2. When all projects are done, run \`npx @testmex/vitestify --check\` and fix what it reports. Projects that are not in the table are already tested: there is nothing to do there.
+3. Run \`npx @testmex/vitestify --cleanup\`. It removes Jest configs, setup files, and dependencies, then lists what still mentions them.
 
 ${_formatRules()}`;
 }
@@ -246,6 +247,8 @@ ${_formatRules()}
 \`\`\`
 
 4. From the workspace root, run \`npx @testmex/vitestify --check --project ${project.path}\` and fix what it reports.
+
+Do not remove Jest configs, nor add or remove dependencies that others might be using: Jest is removed once, for the whole workspace.
 ${_formatRolledBackFiles(project)}${_formatTasks(project)}`;
 }
 

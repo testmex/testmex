@@ -200,6 +200,23 @@ describe(Checker, () => {
     expect.soft(warnings).toMatchObject([{ type: 'not-comparable' }]);
   });
 
+  it('finds titles with a placeholder that Vitest does not support', async () => {
+    const { check } = setUp({
+      before: { 'serves {"a": 1}': 'passed' },
+      after: { 'serves %p': 'passed' },
+      originalContent: `it.each([{ a: 1 }])('serves %p', () => {});`,
+    });
+
+    expect((await check()).issues).toEqual([
+      {
+        type: 'unexpected-test',
+        path: 'apps/my-app/src/recipe.spec.ts',
+        message:
+          '"serves %p" has a placeholder that Vitest does not support: use %j instead of %p',
+      },
+    ]);
+  });
+
   it('finds remaining tasks', async () => {
     const { check } = setUp({
       plan: {
@@ -284,12 +301,15 @@ function setUp({
   before = { cooks: 'passed', serves: 'passed' },
   after = { cooks: 'passed', serves: 'passed' },
   content = TWO_TESTS,
+  originalContent = TWO_TESTS,
   fileName = 'src/recipe.spec.ts',
   plan = { ignoredFindings: [], tasksByProject: new Map() },
 }: {
   before?: Tests | null;
   after?: Tests;
   content?: string;
+  /** Content before the migration. */
+  originalContent?: string;
   fileName?: string;
   plan?: AgentPlan;
 } = {}) {
@@ -336,7 +356,7 @@ function setUp({
               path: originalPath,
               tests: before === null ? null : toTests(before),
               staticTests: findStaticTests({
-                content: TWO_TESTS,
+                content: originalContent,
                 path: originalPath,
               }),
             },

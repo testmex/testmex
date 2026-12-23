@@ -15,6 +15,7 @@ Render with `vitest-browser-react` and query with locators instead of Testing Li
 
 - `render`, `rerender`, `unmount`, and `act` are async. Tests and helpers that call them have to be `async` and awaited.
 - Text matching: from Vitest 5, string locators match exactly by default, like Testing Library. With Vitest 4, they match substrings: use `{ exact: true }`.
+- The label of a control that is inside its `<label>` includes the text of the control: options of a `<select>`, content of a `<textarea>`. Use the role and the name: `page.getByRole('combobox', { name: 'Type' })`.
 - Locators are strict: an action or an assertion on a locator that matches several elements throws. Narrow the locator like a user would (role and name, or parent). Use `.nth()` last.
 - `container.querySelector('.a')`: prefer a role, a label, or a text. If nothing accessible identifies the element, use `page.getByTestId()` when there is already a test id. Otherwise, `page.elementLocator(container.querySelector('.a')!)` turns an element into a locator. Do not edit the code under test.
 - Shared helpers (drivers, page objects) go first: tests that use them depend on their new async signature.

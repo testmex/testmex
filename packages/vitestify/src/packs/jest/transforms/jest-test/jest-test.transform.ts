@@ -20,6 +20,7 @@ import {
 import { fileTags } from '../../../core/identifiers';
 import { renameJestToSpecFile, renameSpecToJestFile } from '../../jest-core';
 import { jestDoneTransform } from './jest-done/jest-done.transform';
+import { jestEachTitleTransform } from './jest-each-title/jest-each-title.transform';
 import { jestFocusSkipShorthandTransform } from './jest-focus-skip-shorthand/jest-focus-skip-shorthand.transform';
 import { jestGlobalsImportTransform } from './jest-globals-import/jest-globals-import.transform';
 import { jestMockTransform } from './jest-mock/jest-mock.transform';
@@ -34,6 +35,7 @@ import { vitestImportsTransform } from './vitest-imports/vitest-imports.transfor
 const JEST_TEST_TRANSFORMS = [
   jestGlobalsImportTransform,
   jestDoneTransform,
+  jestEachTitleTransform,
   jestMockTransform,
   jestSetMockTransform,
   jestSetTimeoutTransform,

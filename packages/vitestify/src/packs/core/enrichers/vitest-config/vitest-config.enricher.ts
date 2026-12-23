@@ -1,5 +1,6 @@
-import { basename } from 'node:path/posix';
+import { basename, dirname } from 'node:path/posix';
 import { defineEnricher } from '../../../../core/models/enricher';
+import { relativePath } from '../../../../core/models/relative-path';
 import { fileTags } from '../../identifiers';
 
 const VITEST_CONFIG_FILE_NAMES = [
@@ -11,8 +12,7 @@ const VITEST_CONFIG_FILE_NAMES = [
   'vitest.config.cts',
 ] as const;
 
-const VITEST_CONFIG_GLOB_PATTERN =
-  '**/vitest.config.{mts,ts,js,mjs,cjs,cts}';
+const VITEST_CONFIG_GLOB_PATTERN = '**/vitest.config.{mts,ts,js,mjs,cjs,cts}';
 
 export const vitestConfigEnricher = defineEnricher({
   name: 'vitest-config',
@@ -33,6 +33,13 @@ export const vitestConfigEnricher = defineEnricher({
 
     return {
       fileInfos: files.map((path) => ({ path, tags: [fileTags.vitestConfig] })),
+      /* Projects must still be there once their Jest config is removed. */
+      projects: files
+        .map((path) => ({ path: relativePath(dirname(path)) }))
+        .filter(
+          ({ path }) =>
+            !workspace.projects.some((project) => project.path === path),
+        ),
     };
   },
 });

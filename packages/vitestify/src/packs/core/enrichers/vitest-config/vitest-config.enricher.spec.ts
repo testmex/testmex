@@ -48,6 +48,28 @@ describe(vitestConfigEnricher.name, () => {
       },
     ]);
   });
+
+  it('adds projects that are not known yet', async () => {
+    const mother = WorkspaceMother.withApp('my-app')
+      .withFile(
+        WorkspaceFileMother.file({
+          appName: 'my-app',
+          content: 'export default {}',
+          fileName: 'vitest.config.mts',
+        }).build(),
+      )
+      .withFile(
+        WorkspaceFileMother.file({
+          appName: 'other-app',
+          content: 'export default {}',
+          fileName: 'vitest.config.mts',
+        }).build(),
+      );
+
+    expect((await enrich(mother)).projects).toEqual([
+      { path: 'apps/other-app' },
+    ]);
+  });
 });
 
 async function enrich(mother: WorkspaceMother) {

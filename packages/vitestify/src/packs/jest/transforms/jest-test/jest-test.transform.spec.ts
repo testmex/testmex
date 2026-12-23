@@ -232,6 +232,7 @@ AssertionError: expected "spy" to be called
       childTransforms: [
         { name: 'jest-globals-import', transformedFileCount: 0 },
         { name: 'jest-done', transformedFileCount: 0 },
+        { name: 'jest-each-title', transformedFileCount: 0 },
         { name: 'jest-mock', transformedFileCount: 0 },
         { name: 'jest-set-mock', transformedFileCount: 0 },
         { name: 'jest-set-timeout', transformedFileCount: 0 },
