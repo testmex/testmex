@@ -20,6 +20,19 @@ import { within } from '@testing-library/dom';
     ]);
   });
 
+  it('finds components that are created with `TestBed`', async () => {
+    expect(
+      await inspectFile(
+        browserModeRenderHeuristic,
+        `\
+import { TestBed } from '@angular/core/testing';
+const store = TestBed.inject(Store);
+const fixture = TestBed.createComponent(Counter);
+`,
+      ),
+    ).toEqual(['3: TestBed.createComponent']);
+  });
+
   it('accepts browser renderers', async () => {
     expect(
       await inspectFile(

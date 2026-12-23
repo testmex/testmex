@@ -2,7 +2,7 @@
 
 Run component tests in a real browser instead of an emulated DOM.
 
-1. Install what is missing: `vitest`, `@vitest/browser-playwright`, `playwright`, and the renderer of the framework (e.g. `vitest-browser-react`).
+1. Install what is missing: `vitest`, `@vitest/browser-playwright`, `playwright`, and the renderer of the framework (`vitest-browser-react`, `vitest-browser-angular`).
 2. Update the Vitest config of the project:
 
 ```ts
@@ -23,7 +23,7 @@ export default defineConfig({
 ```
 
 3. Remove `@testing-library/jest-dom` from `setupFiles`: Vitest ships its own DOM matchers.
-4. Remove the setup file that calls `cleanup()` from Testing Library: `vitest-browser-react` cleans up before each test.
+4. Remove the setup file that calls `cleanup()` from Testing Library: `vitest-browser-react` cleans up before each test. Keep the setup file that calls `setupTestBed()` from Analog.
 
 If some tests of the project cannot run in a browser (they import `node:*`, or server code), split the project instead of keeping an emulated DOM:
 
