@@ -15,6 +15,19 @@ describe('suite', () => {});
 `);
   });
 
+  it('keeps global test functions when tests need a proxy zone', async () => {
+    expect(
+      await transformTestFile(`\
+import { fakeAsync } from '@angular/core/testing';
+it('case', fakeAsync(() => expect(1).toBe(1)));
+`),
+    ).toBe(`\
+import { expect } from 'vitest';
+import { fakeAsync } from '@angular/core/testing';
+it('case', fakeAsync(() => expect(1).toBe(1)));
+`);
+  });
+
   it('adds import for it', async () => {
     expect(
       await transformTestFile(`\

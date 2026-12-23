@@ -261,6 +261,183 @@ setupTestBed();
     ],`);
   });
 
+  it('keeps zone.js change detection', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app')
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `module.exports = { setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'] };`,
+            fileName: 'jest.config.ts',
+            tags: [fileTags.jestConfig],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `\
+import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone';
+
+setupZoneTestEnv({
+  errorOnUnknownElements: true,
+  errorOnUnknownProperties: true,
+});
+`,
+            fileName: 'src/test-setup.ts',
+            tags: [fileTags.jestSetup],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `import { Component } from '@angular/core';`,
+            fileName: 'app.component.ts',
+            tags: [fileTags.code],
+          }).build(),
+        ),
+    );
+
+    await transform(workspace);
+
+    expect.soft(
+      await workspace.tree.maybeReadFile(
+        relativePath('apps/my-app/angular.setup.ts'),
+      ),
+    ).toBe(`\
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-zone';
+import { provideZoneChangeDetection } from '@angular/core';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed({
+  zoneless: false,
+  providers: [provideZoneChangeDetection()],
+  errorOnUnknownElements: true,
+  errorOnUnknownProperties: true,
+});
+`);
+    expect
+      .soft(
+        await workspace.tree.maybeReadFile(
+          relativePath('apps/my-app/vitest.config.mts'),
+        ),
+      )
+      .toContain('globals: true');
+  });
+
+  it('keeps zone.js change detection with the legacy setup of jest-preset-angular', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app')
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `module.exports = { setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'] };`,
+            fileName: 'jest.config.ts',
+            tags: [fileTags.jestConfig],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `\
+import 'jest-preset-angular/setup-jest';
+`,
+            fileName: 'src/test-setup.ts',
+            tags: [fileTags.jestSetup],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `import { Component } from '@angular/core';`,
+            fileName: 'app.component.ts',
+            tags: [fileTags.code],
+          }).build(),
+        ),
+    );
+
+    await transform(workspace);
+
+    expect.soft(
+      await workspace.tree.maybeReadFile(
+        relativePath('apps/my-app/angular.setup.ts'),
+      ),
+    ).toBe(`\
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-zone';
+import { provideZoneChangeDetection } from '@angular/core';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed({
+  zoneless: false,
+  providers: [provideZoneChangeDetection()],
+});
+`);
+    expect
+      .soft(
+        await workspace.tree.maybeReadFile(
+          relativePath('apps/my-app/vitest.config.mts'),
+        ),
+      )
+      .toContain('globals: true');
+  });
+
+  it('keeps the options of a zoneless setup', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app')
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `module.exports = { setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'] };`,
+            fileName: 'jest.config.ts',
+            tags: [fileTags.jestConfig],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `\
+import { setupZonelessTestEnv } from 'jest-preset-angular/setup-env/zoneless';
+
+setupZonelessTestEnv({ errorOnUnknownElements: true });
+`,
+            fileName: 'src/test-setup.ts',
+            tags: [fileTags.jestSetup],
+          }).build(),
+        )
+        .withFile(
+          WorkspaceFileMother.file({
+            appName: 'my-app',
+            content: `import { Component } from '@angular/core';`,
+            fileName: 'app.component.ts',
+            tags: [fileTags.code],
+          }).build(),
+        ),
+    );
+
+    await transform(workspace);
+
+    expect.soft(
+      await workspace.tree.maybeReadFile(
+        relativePath('apps/my-app/angular.setup.ts'),
+      ),
+    ).toBe(`\
+import '@angular/compiler';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed({
+  errorOnUnknownElements: true,
+});
+`);
+    expect
+      .soft(
+        await workspace.tree.maybeReadFile(
+          relativePath('apps/my-app/vitest.config.mts'),
+        ),
+      )
+      .not.toContain('globals: true');
+  });
+
   it('installs analog angular packages when angular is detected', async () => {
     const workspace = createTestingWorkspace(
       WorkspaceMother.withApp('my-app')

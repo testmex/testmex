@@ -9,7 +9,7 @@ Vitestify ships four packs — **core**, **jest**, **nx**, and **angular-cli**.
 - [x] Generate `vitest.config.mts`, install dependencies, and pick environment (`jsdom`, `node`, etc.) from project heuristics.
 - [x] Clone Jest setup files for Vitest (strips `jest-preset-angular` and `@testing-library/jest-dom` as the Vitest config loads their equivalents).
 - [x] Set `tsconfig.spec.json` `module` to `preserve` when it was `commonjs`.
-- [x] Add framework setup when detected — Angular (Analog), React (`@vitejs/plugin-react`), Testing Library cleanup.
+- [x] Add framework setup when detected — Angular (Analog, with zone.js or zoneless like the Jest setup), React (`@vitejs/plugin-react`), Testing Library cleanup.
 - [x] Guard `@testing-library/jest-dom` imports so Jest and Vitest can share setup files.
 
 ### Jest

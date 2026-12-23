@@ -16,13 +16,14 @@ import { getAngularJestBuilderProjectRoots } from '../../angular-json';
 import { fileTags, findingTypes } from '../../identifiers';
 import { vitestSetupFilePath } from '../../utils';
 
-const ANGULAR_SETUP_CONTENT = `\
-import '@angular/compiler';
-import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
-
-setupTestBed();
-`;
 const ANGULAR_SETUP_FILE_NAME = 'angular.setup.ts';
+const ANGULAR_TEST_ENV_OPTIONS = [
+  'errorOnUnknownElements',
+  'errorOnUnknownProperties',
+  'teardown',
+];
+const ANGULAR_ZONE_SETUP_PATTERN =
+  /['"](?:jest-preset-angular\/(?:setup-env\/zone(?:\/index)?|setup-jest)(?:\.m?js)?|zone\.js(?:\/.*)?)['"]/;
 const JEST_SETUP_FILE_KEYS = ['setupFiles', 'setupFilesAfterEnv'];
 const TESTING_LIBRARY_SETUP_CONTENT = `\
 import { cleanup } from '@testing-library/react';
@@ -97,6 +98,7 @@ interface VitestConfigTransformContext {
   usesJsdom?: boolean;
   usesReact?: boolean;
   usesTestingLibraryReact?: boolean;
+  usesZone?: boolean;
 }
 
 async function _collectProjectsToTransform(
@@ -157,13 +159,14 @@ async function _generateVitestConfig({
   _analyzeTestingLibraryReactUsage(context);
 
   await _analyzeJestConfig(context);
+  const jestSetupFiles = [...context.setupFiles];
 
   _maybeAppendJestDomVitestSetup(context);
 
   let transformedCount = 0;
 
   if (context.usesAngular) {
-    await _addAngularVitestSetup(context);
+    await _addAngularVitestSetup({ context, jestSetupFiles });
     transformedCount++;
     devDependencies.add('@analogjs/vite-plugin-angular');
     devDependencies.add('@analogjs/vitest-angular');
@@ -417,15 +420,96 @@ async function _maybeAddTestingLibraryReactSetup(
   ];
 }
 
-async function _addAngularVitestSetup(
-  context: VitestConfigTransformContext,
-): Promise<void> {
+async function _addAngularVitestSetup({
+  context,
+  jestSetupFiles,
+}: {
+  context: VitestConfigTransformContext;
+  jestSetupFiles: string[];
+}): Promise<void> {
+  const jestSetupContents = await _readJestSetupFiles({
+    context,
+    jestSetupFiles,
+  });
+
+  context.usesZone = jestSetupContents.some((content) =>
+    ANGULAR_ZONE_SETUP_PATTERN.test(content),
+  );
   await context.tree.write(
     relativePath(join(context.projectPath, ANGULAR_SETUP_FILE_NAME)),
-    ANGULAR_SETUP_CONTENT,
+    _createAngularSetup({
+      options: jestSetupContents.flatMap(_findAngularTestEnvOptions),
+      usesZone: context.usesZone,
+    }),
   );
 
   context.setupFiles = [...context.setupFiles, `./${ANGULAR_SETUP_FILE_NAME}`];
+}
+
+async function _readJestSetupFiles({
+  context,
+  jestSetupFiles,
+}: {
+  context: VitestConfigTransformContext;
+  jestSetupFiles: string[];
+}): Promise<string[]> {
+  const contents = await Promise.all(
+    jestSetupFiles.map((path) =>
+      context.tree.maybeReadFile(
+        relativePath(
+          join(context.projectPath, path.replace(/^<rootDir>\/?/, './')),
+        ),
+      ),
+    ),
+  );
+  return contents.filter((content) => content != null);
+}
+
+/**
+ * From Angular 21, `TestBed` is zoneless unless told otherwise, even with
+ * `zoneless: false`. Without the provider, tests of applications that rely on
+ * zone.js would silently run with another change detection.
+ */
+function _createAngularSetup({
+  options,
+  usesZone,
+}: {
+  options: string[];
+  usesZone: boolean;
+}): string {
+  const lines = [
+    ...(usesZone
+      ? ['zoneless: false', 'providers: [provideZoneChangeDetection()]']
+      : []),
+    ...options,
+  ];
+  const zoneImports = usesZone
+    ? `\
+import '@analogjs/vitest-angular/setup-zone';
+import { provideZoneChangeDetection } from '@angular/core';
+`
+    : '';
+  const args =
+    lines.length > 0
+      ? `{\n${lines.map((line) => `  ${line},\n`).join('')}}`
+      : '';
+
+  return `\
+import '@angular/compiler';
+${zoneImports}\
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed(${args});
+`;
+}
+
+function _findAngularTestEnvOptions(jestSetupContent: string): string[] {
+  return new SgEditor(jestSetupContent).root
+    .findAll({ rule: { kind: 'pair' } })
+    .filter((pair) =>
+      ANGULAR_TEST_ENV_OPTIONS.includes(pair.field('key')?.text() ?? ''),
+    )
+    .map((pair) => pair.text());
 }
 
 async function _writeVitestConfig(
@@ -441,6 +525,8 @@ async function _writeVitestConfig(
   const environmentBlock = context.usesJsdom
     ? `    environment: 'jsdom',\n`
     : '';
+  /* Needed by `setup-zone`: it patches global test functions. */
+  const globalsBlock = context.usesZone ? '    globals: true,\n' : '';
   const analogPlugin = context.usesAngular
     ? '    angular({ jit: false }),\n'
     : '';
@@ -489,6 +575,7 @@ ${pluginsBlock}
 ${resolveBlock}\
   test: {
 ${environmentBlock}\
+${globalsBlock}\
     include: ['**/*.{test,spec}.{ts,tsx}'],
 ${setupFilesBlock}\
   },
