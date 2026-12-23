@@ -1,0 +1,57 @@
+{
+  "arm": "vitestify",
+  "agent": {
+    "outcome": "success",
+    "minutes": 11.5,
+    "costUsd": 1.38,
+    "turns": 41,
+    "toolCalls": {
+      "Bash": 40
+    },
+    "tokens": {
+      "output": 46118,
+      "thinking": 14313,
+      "input": 72,
+      "cacheWrite": 133175,
+      "cacheRead": 3817089,
+      "total": 3996454,
+      "requests": 36,
+      "peakContext": 155520
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest, and the React projects run in headless Chromium. `npx @testmex/vitestify --check` reports the migration done, with 217 tests before and 217 after (215 pass; the 1 skipped and 1 todo were already in the tests). Each project passes with `npx vitest run --config vitest.config.mts`, and the type-check is clean. Nothing is committed, and I didn't edit the code under test.\n\n**What changed**\n- The three `libs/frontend` projects use `vitest-browser-react`, locators, browser actions and retrying assertions.\n- Jest, jsdom and Testing Library are gone: configs, setup files and dependencies. Playwright is still 1.63.0.\n- I added a root `vitest.config.mts`, so `pnpm test` still runs everything.\n\n**To review**\n- **File drag and drop:** three events in `file-drop.spec.tsx` are still dispatched by hand, because browser actions can't drag files in from the operating system. They're marked with `vitestify-ignore` comments.\n- **Toaster timing:** clicks and retrying assertions move Vitest's fake clock forward, which hid the 1 ms boundary these tests check. They now press Enter on the button and don't retry at those points. I confirmed that off-by-one timings still make them fail.\n- **Other changes in how tests drive the UI:**\n  - The loader test in `operation-list.spec.tsx` now decides when the fetch resolves, otherwise the loader disappears before it can be checked.\n  - The popin test clicks the title before pressing Enter, so Enter doesn't activate the close button.\n  - The tooltip focus test uses Tab to focus and blur.\n- **Snapshots:** they changed format only. One inline error snapshot in `csv.spec.ts` now reads `[Error: …]`, and I removed the old Jest entries in `legals/core` after checking the new ones were identical.\n\n`pnpm install` warns about a peer version mismatch inside `@testmex/vitestify`, which brings its own Vitest 4. It didn't affect the tests, and you can remove that package now that the migration is finished."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 200, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"single\"}"
+      ],
+      "unexpected": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p"
+      ],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
