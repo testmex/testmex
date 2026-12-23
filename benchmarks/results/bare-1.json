@@ -1,0 +1,54 @@
+{
+  "arm": "bare",
+  "agent": {
+    "outcome": "success",
+    "minutes": 12.6,
+    "costUsd": 1.35,
+    "turns": 26,
+    "toolCalls": {
+      "Bash": 23,
+      "Read": 2
+    },
+    "tokens": {
+      "output": 49101,
+      "thinking": 16674,
+      "input": 40,
+      "cacheWrite": 157269,
+      "cacheRead": 2271634,
+      "total": 2478044,
+      "requests": 20,
+      "peakContext": 178771
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run on Vitest 5. I got 215 passed, 1 skipped and 1 todo, with all 217 titles and statuses matching the Jest run I saved beforehand. Each project passed `npx vitest run --config vitest.config.mts` five times in a row, the root `npm test` passed repeatedly, and all eight projects type-check. Nothing is committed or staged.\n\n**Setup**\n- Each project has its own `vitest.config.mts`, built on a shared `vitest.preset.mts`. A root `vitest.config.mts` lets `npm test` run everything.\n- The three `libs/frontend` projects run in headless Chromium with `vitest-browser-react` and locators.\n- Jest, jsdom, Testing Library, `@swc/jest` and `@swc/core` are removed. Vite handles the NestJS decorators itself.\n- Playwright stays at 1.63.0, nothing was downloaded, and the code under test is unchanged.\n\n**Changes to how some tests work** (worth a look in review)\n- **Real browser features:** the reading tracker uses a real `IntersectionObserver` and real scrolling. The responsive toolbar resizes the viewport instead of faking `matchMedia`.\n- **Drag and drop:** Playwright can't drag files in from the desktop, so those two tests dispatch native `DragEvent`s with a real `DataTransfer`.\n- **Disabled elements:** clicks on them use `force: true`, otherwise Playwright waits for them to become enabled.\n- **Escape popin test:** it blurs the close button first, because a real Enter on the focused button would click it.\n- **Toast timing:** retrying assertions can move the fake clock forward, so the exact 5-second boundary is measured from the click and checked without retries.\n- **Loader test:** it now holds the fetch open until the loader has been checked.\n\n**Snapshots:** the stored contents are identical; only the keys and file header changed to Vitest's format. One inline error snapshot in `csv.spec.ts` now reads `[Error: Line 3: …]`.\n\n**Titles:** Vitest formats some parameterised titles differently (it has no `%p`). In `conditions.spec.ts`, `money.spec.ts` and `pagination.spec.tsx`, I added an explicit label to each row so the titles stay the same."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": [
+        "libs/frontend/operations/feature",
+        "libs/frontend/shared/ui",
+        "libs/frontend/signatures/feature"
+      ]
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
