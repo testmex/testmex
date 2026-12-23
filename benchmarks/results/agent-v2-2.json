@@ -1,0 +1,49 @@
+{
+  "arm": "agent",
+  "agent": {
+    "outcome": "success",
+    "minutes": 6,
+    "costUsd": 1.03,
+    "turns": 20,
+    "toolCalls": {
+      "Bash": 19
+    },
+    "tokens": {
+      "output": 41592,
+      "thinking": 12841,
+      "input": 30,
+      "cacheWrite": 117720,
+      "cacheRead": 1394852,
+      "total": 1554194,
+      "requests": 15,
+      "peakContext": 140038
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest 5. It's the same 217 tests with the same titles and statuses as under Jest (215 passed, 1 skipped, 1 todo), and the 7 snapshots still match.\n\nEach of the 8 projects passes with `npx vitest run --config vitest.config.mts`, and type-checking is clean. The three `libs/frontend` projects run in headless Chromium and passed five more runs in a row with the Vite cache cleared. Playwright is still 1.63.0, nothing was downloaded or committed, and no code under test changed.\n\n**Changes to tests beyond the mechanical rewrite**\n- **Test titles:** Vitest formats `%p`, objects and arrays differently from Jest. To keep the titles identical, I added a label to the data rows in `conditions`, `money` and `pagination`.\n- **Snapshots:** I renamed the keys and header in the two `.snap` files; the contents are unchanged. One inline error snapshot in `csv.spec.ts` now reads `[Error: …]`.\n- **`done` callbacks:** they became promises, and a failing assertion inside a listener now rejects instead of timing out.\n- **Real browser behaviour:**\n  - The \"Enter doesn't close the popin\" test first moves focus off the close button, because Enter would press it.\n  - The disabled-button tests assert that the button is disabled, then force the click.\n  - The loading-state test holds the response until \"Chargement…\" has been checked.\n- **Drag and drop:** it still uses `dispatchEvent` (with ignore comments), since files can't be dragged in from outside the page. All `File` objects compare as equal in a browser, so I added a check on the file name.\n\n**Setup**\n- **Dependencies:** Jest, jsdom and Testing Library are removed.\n- **Root command:** `npm test` now runs all projects through a new root `vitest.config.mts`. To support that, each project config has a `name`, matching its old Jest `displayName`.\n- **Warning you'll see:** Vite says it can now resolve tsconfig paths itself. I kept `vite-tsconfig-paths` because `MIGRATION.md` asks for it; switching to `resolve.tsconfigPaths: true` would be a small follow-up."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
