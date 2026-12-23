@@ -16,6 +16,10 @@ function _isUsingJestGlobals(content: string): boolean {
   return JEST_GLOBALS.some((global) =>
     // Unicode-aware equivalent of `^\s*${global}\b`: JS `\b` only treats ASCII
     // as word characters, so it matches `it` inside words such as `itération`.
-    new RegExp(`^\\s*${global}(?![\\p{L}\\p{N}_])`, 'mu').test(content),
+    // Usages in the middle of a line must be calls, e.g. `if (expect.getState())`.
+    new RegExp(
+      `^\\s*${global}(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_$.'"\`])${global}(?:\\.\\w+)*\\(`,
+      'mu',
+    ).test(content),
   );
 }

@@ -28,6 +28,40 @@ it('case', fakeAsync(() => expect(1).toBe(1)));
 `);
   });
 
+  it('does not import symbols that come from another module', async () => {
+    const content = `\
+import { expect, test } from '@playwright/test';
+test('case', () => {
+  expect(true).toBe(true);
+});
+`;
+
+    expect(await transformTestFile(content)).toBe(content);
+  });
+
+  it('does not import symbols that are declared in the file', async () => {
+    const content = `\
+function find(test: () => boolean) {
+  return (
+    test()
+  );
+}
+`;
+
+    expect(await transformTestFile(content)).toBe(content);
+  });
+
+  it('adds import when a parameter has the name of a global used elsewhere', async () => {
+    const content = `\
+const filter = (test: (n: number) => boolean) => [1].filter(test);
+test('case', () => {});
+`;
+
+    expect(await transformTestFile(content)).toBe(
+      `import { test } from 'vitest';\n${content}`,
+    );
+  });
+
   it('adds import for it', async () => {
     expect(
       await transformTestFile(`\

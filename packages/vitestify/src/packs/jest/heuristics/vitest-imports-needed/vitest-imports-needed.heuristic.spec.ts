@@ -36,6 +36,16 @@ describe(vitestImportsNeededHeuristic.name, () => {
     ]);
   });
 
+  it('matches usages in the middle of a line', async () => {
+    expect(
+      await _analyzeFile(`if (/slow/.test(expect.getState().testPath)) {}`),
+    ).toEqual(['vitest-imports-needed']);
+  });
+
+  it('does not match methods in the middle of a line', async () => {
+    expect(await _analyzeFile(`const isSlow = /slow/.test(path);`)).toEqual([]);
+  });
+
   it('does not over-match', async () => {
     expect(await _analyzeFile(`export const label = 'réitération';`)).toEqual(
       [],
