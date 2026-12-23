@@ -14,7 +14,11 @@ import { runTransform } from '../../../../testing/run-transform';
 import { fileTags } from '../../../core/identifiers';
 import { findingTypes } from '../../identifiers';
 import jestPack from '../../index';
-import { jestTestTransform, VitestJsonReport } from './jest-test.transform';
+import {
+  HANG_GUARD_REPORTER_PATH,
+  jestTestTransform,
+  VitestJsonReport,
+} from './jest-test.transform';
 
 describe('jest-test', () => {
   it('does not transform a test file tagged as jest setup', async () => {
@@ -52,8 +56,7 @@ jest.mock('./foo');
       childSteps: [
         {
           kind: 'child',
-          message:
-            'npx vitest run --reporter=json --config vitest.config.mts (cwd: apps/my-app)',
+          message: 'npx vitest run (cwd: apps/my-app)',
           status: 'done',
         },
       ],
@@ -138,6 +141,34 @@ exports[\`a fails 1\`] = \`0\`;
     expect
       .soft(await workspace.tree.maybeReadFile(snapshotPath))
       .toContain('exports[`a > fails 1`] = `0`;');
+  });
+
+  it('rolls back files that block Vitest even if their tests pass', async () => {
+    const { commandRunner, failingJestPath, failingSpecPath, workspace } =
+      await _setupVerifyWorkspace({
+        failingResult: { status: 'passed' },
+        hungFile: 'src/failing.spec.ts',
+      });
+
+    const result = await jestTestTransform.apply({
+      workspace,
+      commandRunner,
+      progressStep: _createJestTestTransformStep(),
+    });
+    const verifyResult = await result?.verify({
+      activityStep: _createActivityStep('Verifying'),
+    });
+    const rollbackResult = await verifyResult?.rollback({
+      activityStep: _createActivityStep('Rolling back'),
+    });
+
+    expect(rollbackResult?.rolledBackFiles).toMatchObject([
+      {
+        path: failingJestPath,
+        attemptPath: failingSpecPath,
+        failures: [{ test: null, message: 'Vitest never ends with this file' }],
+      },
+    ]);
   });
 
   it('rollback returns failures and what was attempted', async () => {
@@ -289,11 +320,14 @@ AssertionError: expected "spy" to be called
 async function _setupVerifyWorkspace({
   failingContent = 'expect(jest.fn()).toHaveBeenCalledWith(42);',
   failingResult = {},
+  hungFile,
   passingContent = 'expect(jest.fn()).not.toHaveBeenCalled();',
   reportOutput = 'stdout',
 }: {
   failingContent?: string;
   failingResult?: Partial<VitestJsonReport['testResults'][number]>;
+  /** Relative to the app. */
+  hungFile?: string;
   passingContent?: string;
   reportOutput?: 'file' | 'stdout';
 } = {}) {
@@ -366,6 +400,7 @@ async function _setupVerifyWorkspace({
         'vitest',
         'run',
         '--reporter=json',
+        `--reporter=${HANG_GUARD_REPORTER_PATH}`,
         '--config',
         'vitest.config.mts',
       ],
@@ -373,7 +408,9 @@ async function _setupVerifyWorkspace({
       output:
         reportOutput === 'file'
           ? 'JSON report written to /my-workspace/apps/my-app/.vitest/json/output.json'
-          : report,
+          : hungFile === undefined
+            ? report
+            : `vitestify: hung file /my-workspace/apps/${appName}/${hungFile}\n${report}`,
     },
   ]);
 

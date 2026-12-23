@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { relativePath } from '../core/models/relative-path';
 import { CommandRunnerFake } from '../core/ports/command-runner.fake';
 import { FileSystemFake } from '../core/ports/file-system.fake';
-import { VitestJsonReport } from '../packs/jest/transforms/jest-test/jest-test.transform';
+import {
+  HANG_GUARD_REPORTER_PATH,
+  type VitestJsonReport,
+} from '../packs/jest/transforms/jest-test/jest-test.transform';
 import { nxWorkspaceMother } from '../packs/nx/nx-workspace-infra.mother';
 import { Vitestify } from './vitestify';
 
@@ -290,6 +293,7 @@ async function setUpWithFailingTest({
         'vitest',
         'run',
         '--reporter=json',
+        `--reporter=${HANG_GUARD_REPORTER_PATH}`,
         '--config',
         'vitest.config.mts',
       ],
@@ -342,6 +346,7 @@ function setUp() {
             'vitest',
             'run',
             '--reporter=json',
+            `--reporter=${HANG_GUARD_REPORTER_PATH}`,
             '--config',
             'vitest.config.mts',
           ],

@@ -18,6 +18,7 @@ Symptoms (there are more [with Angular](./rolled-back-angular.md)):
 - `__mocks__` next to `node_modules` is ignored: add `vi.mock('package')`.
 - Calls recorded in `beforeAll` or at the top level are gone: from Vitest 5, `clearMocks` is `true` by default. Record them in `beforeEach`.
 - `mockReset()` brings the original implementation back: set the mock implementation again after it.
+- `Vitest never ends with this file`: `install()` from `@sinonjs/fake-timers` also fakes what Vitest needs. Pass `toNotFake: ['nextTick', 'queueMicrotask']`, or use `vi.useFakeTimers()`.
 - Legacy fake timers: `vi.useFakeTimers()`, without options.
 - Dependency injection gets `undefined` (NestJS, TypeORM): Vite does not emit decorator metadata. Add `swc.vite()` from `unplugin-swc` to the plugins.
 - Snapshot mismatch: compare first, as values come from Jest. Only if nothing but the format differs, update with `-u`.

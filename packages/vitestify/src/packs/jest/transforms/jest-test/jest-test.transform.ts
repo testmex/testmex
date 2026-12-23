@@ -17,6 +17,7 @@ import {
   type Transform,
   type VerifyResult,
 } from '../../../../core/models/transform';
+import { HUNG_FILE_PREFIX } from '../../../../infra/hang-guard-reporter';
 import { fileTags } from '../../../core/identifiers';
 import { renameJestToSpecFile, renameSpecToJestFile } from '../../jest-core';
 import { getSnapshotPath, isJestSnapshot } from '../../snapshots';
@@ -53,6 +54,13 @@ const VITEST_JSON_REPORT_PATH = '.vitest/json/output.json';
 const VITEST_JSON_REPORT_MESSAGE = 'JSON report written to';
 
 const VITEST_IMPORT_PATTERN = /from\s+['"]vitest(?:\/[\w-]+)?['"]/;
+
+/* This is an entry point of the build: see `vite.config.mts`. */
+export const HANG_GUARD_REPORTER_PATH = join(
+  import.meta.dirname.replaceAll('\\', '/'),
+  'hang-guard-reporter.js',
+);
+const HUNG_FILE_MESSAGE = 'Vitest never ends with this file';
 
 const MAX_FAILURES_PER_FILE = 5;
 const MAX_FAILURE_MESSAGE_LINES = 12;
@@ -212,12 +220,13 @@ async function _runVitest(
     'vitest',
     'run',
     '--reporter=json',
+    `--reporter=${HANG_GUARD_REPORTER_PATH}`,
     '--config',
     basename(configPath),
   ];
   const cwd = relativePath(dirname(configPath));
   const childStep = activityStep.createChildStep(
-    `${command.join(' ')} (cwd: ${cwd})`,
+    `npx vitest run (cwd: ${cwd})`,
   );
 
   try {
@@ -225,13 +234,55 @@ async function _runVitest(
       cwd,
       ignoreExitCode: true,
     });
-    const report = await _readVitestReport({ cwd, output, workspace });
+    const { hungFiles, reportOutput } = _extractHungFiles(output);
+    const report = await _readVitestReport({
+      cwd,
+      output: reportOutput,
+      workspace,
+    });
     childStep.done();
-    return report;
+    return _failHungFiles({ hungFiles, report });
   } catch (error) {
     childStep.fail();
     throw error;
   }
+}
+
+/** Before Vitest 5, the rest of the output is the report. */
+function _extractHungFiles(output: string): {
+  hungFiles: string[];
+  reportOutput: string;
+} {
+  const lines = output.split('\n');
+  return {
+    hungFiles: lines
+      .filter((line) => line.startsWith(HUNG_FILE_PREFIX))
+      .map((line) => line.slice(HUNG_FILE_PREFIX.length).trim()),
+    reportOutput: lines
+      .filter((line) => !line.startsWith(HUNG_FILE_PREFIX))
+      .join('\n'),
+  };
+}
+
+/** Their tests can pass, but Vitest would never end. */
+function _failHungFiles({
+  hungFiles,
+  report,
+}: {
+  hungFiles: string[];
+  report: VitestJsonReport;
+}): VitestJsonReport {
+  return {
+    ...report,
+    testResults: [
+      ...report.testResults.filter(({ name }) => !hungFiles.includes(name)),
+      ...hungFiles.map((name) => ({
+        name,
+        status: 'failed',
+        message: HUNG_FILE_MESSAGE,
+      })),
+    ],
+  };
 }
 
 async function _readVitestReport({

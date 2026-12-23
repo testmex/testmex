@@ -26,7 +26,7 @@ export default defineConfig(() => ({
       transformMixedEsModules: true,
     },
     lib: {
-      entry: ['src/cli.ts', 'src/index.ts'],
+      entry: ['src/cli.ts', 'src/index.ts', 'src/infra/hang-guard-reporter.ts'],
       name: '@testmex/vitestify',
       formats: ['es' as const],
     },
