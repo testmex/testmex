@@ -198,7 +198,6 @@ async function runAgent({ prompt, root }) {
       input: sum('inputTokens') + sum('cacheCreationInputTokens'),
       cacheRead: sum('cacheReadInputTokens'),
     },
-    models: Object.keys(result.modelUsage),
     permissionDenials: result.permission_denials?.length ?? 0,
     summary: result.result,
   };

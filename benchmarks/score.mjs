@@ -156,7 +156,7 @@ function toKey({ file, name }) {
 /** Coarse on purpose: this is a hint of where to look at, mutants are the judge. */
 function findFewerAssertions(root, testFiles) {
   const countAssertions = (path) =>
-    readFileSync(path, 'utf8').match(/\bexpect(?:\.(?:element|poll|soft))?\(/g)
+    readFileSync(path, 'utf8').match(/\bexpect(?:\s*\.(?:element|poll|soft))?\(/g)
       ?.length ?? 0;
 
   return git(ORIGINAL, 'ls-files', '-co', '--exclude-standard', 'apps', 'libs')

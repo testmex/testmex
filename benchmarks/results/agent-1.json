@@ -1,0 +1,50 @@
+{
+  "arm": "agent",
+  "agent": {
+    "outcome": "success",
+    "minutes": 12.4,
+    "costUsd": 1.67,
+    "turns": 34,
+    "toolCalls": {
+      "Bash": 31,
+      "Read": 2
+    },
+    "tokens": {
+      "output": 53331,
+      "input": 186097,
+      "cacheRead": 3925771
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest 5.1.2: the same 217 tests with the same titles as under Jest (215 passed, 1 skipped, 1 todo). Each project passes with `npx vitest run --config vitest.config.mts`, and `tsc` is clean. The three `libs/frontend` projects run in headless Chromium. Jest, Testing Library and jsdom are removed, playwright is still 1.63.0, the code under test is unchanged, and nothing is committed.\n\n**Places where a straight port would have weakened a test or made it flaky**\n- **File equality:** in a real browser, any two `File` objects compare as equal, so `toHaveBeenCalledWith([pdf])` would also accept the rejected image. I kept it and added a file-name check in `file-drop.spec.tsx`.\n- **Fake timers:** Vitest's `click`, `expect.element` and `expect.poll` move the fake clock forward, which made a toaster test fail intermittently. The toaster tests now press Enter on the button, and both fake-timer files use assertions that don't retry.\n- **`done` callbacks:** these are now promises that reject on a failed assertion. This matters for `EventBus`, which swallows errors thrown by listeners.\n\n**Changes to how some tests work**\n- **Titles:** Vitest formats objects in `it.each` titles differently and has no `%p`. I added explicit labels to the rows in three files to keep the original titles.\n- **Snapshots:** I renamed the stored keys to Vitest's naming so they are still compared, not regenerated. One inline error snapshot changed format to `[Error: …]`.\n- **Loader test:** `render` is now async, so the test holds back the data until it has checked the loader.\n- **Real input:** the popin test moves focus off the close button before pressing Enter. The tooltip test focuses with Tab, so hovering can't make it pass.\n- **Drag and drop:** these events are still dispatched by hand, with a `vitestify-ignore` comment, because a browser action can't drag files in from outside the page.\n\n**Additions beyond the instructions**\n- A root `vitest.config.mts` replaces `jest.config.js`, so `pnpm test` still runs everything.\n- `vite` and `unplugin-swc` are new dependencies; the latter is needed for NestJS decorator metadata in `apps/api`.\n\nVite prints a warning that it now resolves tsconfig paths itself. I kept `vite-tsconfig-paths` because `MIGRATION.md` asks for it; you could later replace it with `resolve.tsconfigPaths: true`."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [
+      "libs/frontend/operations/feature/src/operation-list.spec.tsx: 14 → 13",
+      "libs/frontend/operations/feature/src/operation-wizard.spec.tsx: 14 → 13",
+      "libs/frontend/shared/ui/src/select-field.spec.tsx: 7 → 6",
+      "libs/frontend/signatures/feature/src/responsive-toolbar.spec.tsx: 6 → 5"
+    ],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
