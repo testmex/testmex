@@ -73,7 +73,7 @@ Internal transform ids, useful when reading CLI output or debugging a run:
   - **jest-types** — rewrites Jest type references to Vitest equivalents
   - **jest-vi** — rewrites `jest.*` calls to `vi.*`
   - **jest-focus-skip-shorthand** — rewrites `fit` / `xit` shorthands to `it.only` / `it.skip`
-  - **snap** — normalizes Jest snapshot formatting to Vitest
+  - **snap** — normalizes Jest snapshot formatting to Vitest, and renames snapshots so that Vitest compares them instead of writing new ones
   - **vitest-imports** — adds missing `vitest` imports for globals in use
   - **rename-jest-to-spec** — renames `.jest.*` tests back to `.spec.*` after rewrite
 

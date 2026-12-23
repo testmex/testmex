@@ -51,6 +51,8 @@ The check exits with an error as long as something is off:
 
 Vitestify already ran the tests of the projects that do not need an agent.
 
+It also lists what is worth a look, without failing: parameterized tests whose titles are formatted differently by Vitest, and tests that lost `act` calls, as an assertion can then pass before the component is updated.
+
 When a finding is legitimate, the agent can keep it with a reason, that the check shows you:
 
 ```ts
