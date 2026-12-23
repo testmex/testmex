@@ -2,17 +2,24 @@ import { Edit, Lang, parse, SgNode } from '@ast-grep/napi';
 
 export class SgEditor {
   readonly root: SgRootNode;
+  private readonly _leadingWhitespace: string;
   private _edits: Edit[] = [];
   private _moduleState: Map<string, ModuleImportState> = new Map();
 
   constructor(content: string, lang = Lang.TypeScript) {
     this.root = parse(lang, content).root();
+    this._leadingWhitespace = content.slice(
+      0,
+      content.length - content.trimStart().length,
+    );
   }
 
   commit(): string {
     this._syncImportEdits();
 
-    const content = this.root.commitEdits(this._edits);
+    /* The root node starts after the leading whitespace. */
+    const content =
+      this._leadingWhitespace + this.root.commitEdits(this._edits);
 
     this._moduleState = new Map();
     this._edits = [];

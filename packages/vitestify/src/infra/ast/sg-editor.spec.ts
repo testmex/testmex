@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { SgEditor } from './sg-editor';
 
 describe(SgEditor, () => {
+  it('keeps leading blank lines', () => {
+    const editor = new SgEditor('\n\nconst answer = 42;\n');
+
+    expect(editor.commit()).toBe('\n\nconst answer = 42;\n');
+  });
+
   describe('insertBefore', () => {
     it('inserts text immediately before the given node', () => {
       const editor = new SgEditor('describe("suite", () => {});');
