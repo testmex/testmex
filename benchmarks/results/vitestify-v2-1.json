@@ -1,0 +1,62 @@
+{
+  "arm": "vitestify",
+  "agent": {
+    "outcome": "success",
+    "minutes": 5.5,
+    "costUsd": 1.27,
+    "turns": 28,
+    "toolCalls": {
+      "Bash": 45,
+      "Agent": 3,
+      "Read": 1,
+      "ScheduleWakeup": 2,
+      "ReadNotifications": 1,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 48401,
+      "thinking": 14542,
+      "input": 100,
+      "cacheWrite": 203395,
+      "cacheRead": 1904257,
+      "total": 2156153,
+      "requests": 50,
+      "peakContext": 82631
+    },
+    "permissionDenials": 0,
+    "summary": "All the workspace's tests now run on Vitest, and nothing was committed. In the last run, each of the 8 projects passed from its own folder with `npx vitest run --config vitest.config.mts`: 215 tests passed, 1 skipped and 1 todo, out of 217, the same count as on Jest. The type-check is clean, and vitestify's check says the migration is done.\n\nThe three projects in `libs/frontend` run in headless Chromium browser mode with `vitest-browser-react`. Jest, jsdom and Testing Library configs and direct dependencies are removed. I added `@vitest/browser-playwright` and `vitest-browser-react` and didn't touch Playwright or the code under test.\n\n**Where tests differ from a straight translation**\n- **Fake clock:** some assertions in `toaster.spec.tsx` and `signature-status.spec.tsx` read the page once instead of retrying, because retrying would move the fake clock. One toaster click is also triggered in code for the same reason.\n- **File drag and drop:** `file-drop.spec.tsx` still dispatches drag events, since files can't be dragged in from outside the page. It gained a check on file names, because all `File` objects compare as equal in a browser.\n- **Real browser behavior:**\n  - Disabled buttons are clicked with `force: true`.\n  - In `popin.spec.tsx`, focus is moved off the close button before pressing Enter, and the backdrop is clicked in a corner.\n  - The money field is found with `/^Prix/`, because its error message becomes part of its label.\n- **Loader test:** the operations loader test now holds the fake request open until the loader has been checked.\n\nThe 12 `vitestify-ignore` comments for the first two points explain each reason in the code.\n\n**Fixes after the tool reported success**\n- **Snapshots:** Vitest had written new entries next to Jest's in `contract-summary.spec.ts.snap`, so the old values were no longer being compared. I confirmed the values are identical and removed the old entries.\n- **Types:** I fixed leftover Jest-style types and the `isEuros` matcher declaration. `debounce.spec.ts` now calls `vi.useFakeTimers()` without the legacy option.\n\n**Also changed**\n- **Root test command:** `npm test` now runs all projects through a new root `vitest.config.mts`, and each project config has a `name`.\n- **Setup file:** the legal matcher setup is now `libs/crossplatform/legals/core/vitest.setup.ts`.\n\n**Left for you**\n- The `.vitestify/` working folder and the `@testmex/vitestify` dev dependency are still there; delete them when you no longer need them. That dependency points to a file under `/tmp`, so it won't install on another machine.\n- Vite suggests replacing `vite-tsconfig-paths` with its built-in `resolve.tsconfigPaths` option. It's optional.\n- CI will need Playwright's Chromium available to run the frontend tests."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 200, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"single\"}"
+      ],
+      "unexpected": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"married\",\"price\":200}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"married\",\"price\":50}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"single\",\"price\":50}"
+      ],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}

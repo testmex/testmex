@@ -157,6 +157,7 @@ async function runAgent({ prompt, root }) {
     'stream-json',
     '--verbose',
   ];
+  const startTime = Date.now();
   const child = spawn('claude', args, {
     cwd: root,
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -164,12 +165,13 @@ async function runAgent({ prompt, root }) {
   const transcriptPath = join(root, '../transcript.jsonl');
   child.stdout.pipe(createWriteStream(transcriptPath));
   await new Promise((resolve) => child.on('close', resolve));
+  const minutes = Math.round((Date.now() - startTime) / 6_000) / 10;
 
   const events = readFileSync(transcriptPath, 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line));
-  /* There can be many results when background work wakes the agent up: they are cumulative, except durations. */
+  /* There can be many results when subagents wake the agent up: they are cumulative, except turns. Their durations leave out the time spent waiting for subagents. */
   const results = events.filter(({ type }) => type === 'result');
   const result = results.at(-1);
   const toolCalls = {};
@@ -182,11 +184,7 @@ async function runAgent({ prompt, root }) {
   }
   return {
     outcome: result.subtype,
-    minutes:
-      Math.round(
-        results.reduce((total, { duration_ms }) => total + duration_ms, 0) /
-          6_000,
-      ) / 10,
+    minutes,
     costUsd: Math.round(result.total_cost_usd * 100) / 100,
     turns: results.reduce((total, { num_turns }) => total + num_turns, 0),
     toolCalls,
