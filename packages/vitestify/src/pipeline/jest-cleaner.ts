@@ -8,6 +8,8 @@ import { renameJestToSpecFile } from '../packs/jest/jest-core';
 
 const CODE_PATTERN = '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}';
 const JEST_PRESET_PATTERN = '**/jest.preset.{js,cjs,mjs,ts}';
+/* Snapshots of tests that were rolled back. */
+const JEST_SNAPSHOT_PATTERN = '**/*.jest.{cts,tsx}.snap';
 const JSON_PATTERN = '**/{package,project,nx,tsconfig,tsconfig.*}.json';
 const PACKAGE_JSON_PATH = relativePath('package.json');
 
@@ -70,6 +72,7 @@ export class JestCleaner {
         )
         .map(({ path }) => path),
       ...(await this._readAll(JEST_PRESET_PATTERN)).keys(),
+      ...(await this._readAll(JEST_SNAPSHOT_PATTERN)).keys(),
     ]);
     const otherContents = [...(await this._readAll(CODE_PATTERN))]
       .filter(([path]) => !paths.has(path))

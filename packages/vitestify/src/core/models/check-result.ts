@@ -15,13 +15,16 @@ export interface CheckIssue {
 }
 
 export type CheckIssueType =
+  | 'duplicate-snapshot'
   | 'failing-test'
   | 'ignored-finding'
+  | 'lost-act'
   | 'missing-file'
   | 'missing-report'
   | 'missing-test'
   | 'not-comparable'
   | 'remaining-task'
+  | 'renamed-test'
   | 'skipped-test'
   | 'stale-report'
   | 'still-on-jest'

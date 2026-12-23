@@ -101,6 +101,45 @@ jest.mock('./foo');
       .toContain(`expect(vi.fn()).not.toHaveBeenCalled();`);
   });
 
+  it('rollback keeps the snapshot for Jest, and the migrated one for the attempt', async () => {
+    const { commandRunner, workspace } = await _setupVerifyWorkspace({
+      failingContent: `describe('a', () => { it('fails', () => { expect(jest.fn()).toMatchSnapshot(); }); });`,
+    });
+    const jestSnapshot = `\
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[\`a fails 1\`] = \`0\`;
+`;
+    const snapshotPath = relativePath(
+      'apps/my-app/src/__snapshots__/failing.spec.ts.snap',
+    );
+    await workspace.tree.write(snapshotPath, jestSnapshot);
+    workspace.tag(snapshotPath, fileTags.snapshot);
+
+    const result = await jestTestTransform.apply({
+      workspace,
+      commandRunner,
+      progressStep: _createJestTestTransformStep(),
+    });
+    const verifyResult = await result?.verify({
+      activityStep: _createActivityStep('Verifying'),
+    });
+    await verifyResult?.rollback({
+      activityStep: _createActivityStep('Rolling back'),
+    });
+
+    expect
+      .soft(
+        await workspace.tree.maybeReadFile(
+          relativePath('apps/my-app/src/__snapshots__/failing.jest.cts.snap'),
+        ),
+      )
+      .toBe(jestSnapshot);
+    expect
+      .soft(await workspace.tree.maybeReadFile(snapshotPath))
+      .toContain('exports[`a > fails 1`] = `0`;');
+  });
+
   it('rollback returns failures and what was attempted', async () => {
     const { commandRunner, workspace } = await _setupVerifyWorkspace({
       failingResult: {

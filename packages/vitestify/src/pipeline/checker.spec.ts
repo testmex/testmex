@@ -280,6 +280,63 @@ describe(Checker, () => {
     ]);
   });
 
+  it('warns about renamed tests', async () => {
+    const { check } = setUp({
+      before: { 'serves {"a": 1, "b": 2}': 'passed' },
+      after: { 'serves {"b":2,"a":1}': 'passed' },
+      originalContent: `it.each([{ b: 2, a: 1 }])('serves %p', () => {});`,
+    });
+
+    const { issues, warnings } = await check();
+
+    expect.soft(issues).toEqual([]);
+    expect.soft(warnings).toEqual([
+      {
+        type: 'renamed-test',
+        path: 'apps/my-app/src/recipe.spec.ts',
+        message: '"serves {"a": 1, "b": 2}" is now "serves {"b":2,"a":1}"',
+      },
+    ]);
+  });
+
+  it('warns about lost `act` calls', async () => {
+    const { check } = setUp({
+      before: { cooks: 'passed' },
+      after: { cooks: 'passed' },
+      originalContent: `it('cooks', () => { act(() => notify()); expect(1).toBe(1); });`,
+      content: `it('cooks', () => { notify(); expect(1).toBe(1); });`,
+    });
+
+    const { issues, warnings } = await check();
+
+    expect.soft(issues).toEqual([]);
+    expect.soft(warnings).toMatchObject([
+      {
+        type: 'lost-act',
+        message: expect.stringContaining(
+          '"cooks" had 1 `act` calls, and now has 0',
+        ),
+      },
+    ]);
+  });
+
+  it('finds snapshots that Vitest wrote instead of comparing', async () => {
+    const { check } = setUp({
+      snapshot: `exports[\`recipe cooks 1\`] = \`1\`;
+
+exports[\`recipe > cooks 1\`] = \`2\`;
+`,
+    });
+
+    expect((await check()).issues).toMatchObject([
+      {
+        type: 'duplicate-snapshot',
+        path: 'apps/my-app/__snapshots__/recipe.spec.ts.snap',
+        message: expect.stringContaining('the value is different'),
+      },
+    ]);
+  });
+
   it('checks a single project', async () => {
     const { check } = setUp({ after: {} });
 
@@ -304,6 +361,7 @@ function setUp({
   originalContent = TWO_TESTS,
   fileName = 'src/recipe.spec.ts',
   plan = { ignoredFindings: [], tasksByProject: new Map() },
+  snapshot = '',
 }: {
   before?: Tests | null;
   after?: Tests;
@@ -312,6 +370,7 @@ function setUp({
   originalContent?: string;
   fileName?: string;
   plan?: AgentPlan;
+  snapshot?: string;
 } = {}) {
   const originalPath = relativePath('apps/my-app/src/recipe.spec.ts');
   const reportPath = relativePath('.vitestify/test-reports/apps__my-app.json');
@@ -333,13 +392,21 @@ function setUp({
     }),
   });
   const workspace = createTestingWorkspace(
-    WorkspaceMother.withApp('my-app').withFile(
-      WorkspaceFileMother.testFile({
-        appName: 'my-app',
-        content,
-        fileName,
-      }).build(),
-    ),
+    WorkspaceMother.withApp('my-app')
+      .withFile(
+        WorkspaceFileMother.testFile({
+          appName: 'my-app',
+          content,
+          fileName,
+        }).build(),
+      )
+      .withFile(
+        WorkspaceFileMother.snapshotFile({
+          appName: 'my-app',
+          content: snapshot,
+          fileName: 'recipe.spec.ts.snap',
+        }).build(),
+      ),
   );
 
   return {

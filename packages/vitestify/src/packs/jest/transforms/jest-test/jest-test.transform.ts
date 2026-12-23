@@ -19,6 +19,7 @@ import {
 } from '../../../../core/models/transform';
 import { fileTags } from '../../../core/identifiers';
 import { renameJestToSpecFile, renameSpecToJestFile } from '../../jest-core';
+import { getSnapshotPath, isJestSnapshot } from '../../snapshots';
 import { jestDoneTransform } from './jest-done/jest-done.transform';
 import { jestEachTitleTransform } from './jest-each-title/jest-each-title.transform';
 import { jestFocusSkipShorthandTransform } from './jest-focus-skip-shorthand/jest-focus-skip-shorthand.transform';
@@ -61,6 +62,10 @@ export const jestTestTransform = defineTransform({
   apply: async (options) => {
     const { progressStep } = options;
     const originalContents = await _captureOriginalContents(options);
+    const originalSnapshots = await _captureOriginalSnapshots({
+      ...options,
+      testPaths: [...originalContents.keys()],
+    });
 
     for (const transform of JEST_TEST_TRANSFORMS) {
       await transform.apply({
@@ -73,7 +78,12 @@ export const jestTestTransform = defineTransform({
 
     return {
       verify: (verifyOptions) =>
-        _verify({ ...options, ...verifyOptions, originalContents }),
+        _verify({
+          ...options,
+          ...verifyOptions,
+          originalContents,
+          originalSnapshots,
+        }),
     };
   },
 });
@@ -99,10 +109,32 @@ async function _captureOriginalContents({
   return originalContents;
 }
 
+async function _captureOriginalSnapshots({
+  testPaths,
+  workspace,
+}: Pick<TransformOptions, 'workspace'> & {
+  testPaths: RelativePath[];
+}): Promise<Map<RelativePath, string>> {
+  const originalSnapshots = new Map<RelativePath, string>();
+
+  for (const testPath of testPaths) {
+    const content = await workspace.tree.maybeReadFile(
+      getSnapshotPath(testPath),
+    );
+    /* When resuming, the snapshot of a rolled back test is already migrated. */
+    if (content !== null && isJestSnapshot(content)) {
+      originalSnapshots.set(testPath, content);
+    }
+  }
+
+  return originalSnapshots;
+}
+
 async function _verify(
   options: TransformOptions &
     VerifyOptions & {
       originalContents: ReadonlyMap<RelativePath, string>;
+      originalSnapshots: ReadonlyMap<RelativePath, string>;
     },
 ): Promise<void | VerifyResult> {
   const { originalContents, workspace } = options;
@@ -228,11 +260,13 @@ async function _rollback({
   activityStep,
   failedTests,
   originalContents,
+  originalSnapshots,
   workspace,
 }: Pick<TransformOptions, 'workspace'> & {
   activityStep: ActivityStep;
   failedTests: ReadonlyMap<RelativePath, TestFailure[]>;
   originalContents: ReadonlyMap<RelativePath, string>;
+  originalSnapshots: ReadonlyMap<RelativePath, string>;
 }): Promise<RollbackResult> {
   const rolledBackFiles: RolledBackFile[] = [];
 
@@ -251,6 +285,11 @@ async function _rollback({
       failures,
     });
     await workspace.tree.write(jestPath, originalContent);
+    const originalSnapshot = originalSnapshots.get(failedTestPath);
+    if (originalSnapshot !== undefined) {
+      /* The migrated snapshot stays: this is what the attempt needs. */
+      await workspace.tree.write(getSnapshotPath(jestPath), originalSnapshot);
+    }
     workspace.delete(failedTestPath);
   }
 

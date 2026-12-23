@@ -14,6 +14,7 @@ describe('cart', () => {
       {
         name: 'cart when empty is free',
         dynamicNamePattern: null,
+        actCount: 0,
         assertionCount: 1,
       },
     ]);
@@ -89,13 +90,25 @@ function setUp() {
     ).toBe(3);
   });
 
+  it('counts `act` calls, including the ones of local helpers', () => {
+    expect(
+      _find(`
+it('a', async () => {
+  act(() => notify());
+  await result.act(() => notify());
+  advance();
+});
+function advance() { act(() => vi.advanceTimersByTime(1)); }`)[0].actCount,
+    ).toBe(3);
+  });
+
   it('parses JSX', () => {
     expect(
       findStaticTests({
         path: 'a.spec.tsx',
         content: `it('a', () => { render(<A b={() => 1}><C /></A>); expect(1).toBe(1); });`,
       }),
-    ).toEqual([{ name: 'a', dynamicNamePattern: null, assertionCount: 1 }]);
+    ).toMatchObject([{ name: 'a', assertionCount: 1 }]);
   });
 });
 

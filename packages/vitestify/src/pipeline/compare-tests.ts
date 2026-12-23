@@ -75,25 +75,28 @@ export interface WeakenedTest {
   after: number;
 }
 
-/** Finds tests that make fewer assertions than before. */
+/** Finds tests that make fewer assertions, or `act` calls, than before. */
 export function findWeakenedTests({
   after,
   before,
+  count,
 }: {
   after: readonly StaticTest[];
   before: readonly StaticTest[];
+  count: 'actCount' | 'assertionCount';
 }): WeakenedTest[] {
   const remaining = [...after];
 
-  return before.flatMap(({ assertionCount, name }) => {
+  return before.flatMap(({ [count]: beforeCount = 0, name }) => {
     const index = remaining.findIndex((test) => test.name === name);
     if (index === -1) {
       return [];
     }
 
     const [match] = remaining.splice(index, 1);
-    return match.assertionCount < assertionCount
-      ? [{ name, before: assertionCount, after: match.assertionCount }]
+    const afterCount = match[count] ?? 0;
+    return afterCount < beforeCount
+      ? [{ name, before: beforeCount, after: afterCount }]
       : [];
   });
 }

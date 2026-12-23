@@ -39,6 +39,8 @@ export interface StaticTest {
   dynamicNamePattern: string | null;
   /** `expect` calls in the test, including the local helpers that it calls. */
   assertionCount: number;
+  /** `act` calls, counted like assertions. Old baselines do not have it. */
+  actCount?: number;
 }
 
 /** Identifies a test file whether it is `.spec`, `.test`, or `.jest`. */

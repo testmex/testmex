@@ -4,7 +4,7 @@ These tests fail once migrated to Vitest, so they were restored as Jest tests (`
 
 1. Start from the attempt: most of the work is done in it. Write it to its `.spec.ts` or `.spec.tsx` path.
 2. Fix what the failure says.
-3. Delete the `.jest.*` file.
+3. Delete the `.jest.*` file, and its snapshot (`__snapshots__/*.jest.*.snap`) if there is one.
 
 When all files of a project fail with the same error, fix the Vitest config first, then handle files.
 
@@ -23,4 +23,4 @@ When all files of a project fail with the same error, fix the Vitest config firs
 | `mockReset()` brings the original implementation back                                 | This is how it works in Vitest: set the implementation again after the reset                                                            |
 | Legacy fake timers                                                                    | `vi.useFakeTimers()`, without `{ legacyFakeTimers: true }`                                                                              |
 | Dependency injection gets `undefined` (NestJS, TypeORM, decorators)                   | Vite does not emit decorator metadata. Transform with SWC: `plugins: [swc.vite()]` from `unplugin-swc`                                  |
-| Snapshot mismatch                                                                     | Check that only the formatting differs, then update it with `-u`                                                                        |
+| Snapshot mismatch                                                                     | Check that only the formatting differs, then update it with `-u`. Values come from Jest: never update without comparing                 |

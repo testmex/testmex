@@ -68,6 +68,7 @@ describe(findWeakenedTests, () => {
   it('finds tests with fewer assertions', () => {
     expect(
       findWeakenedTests({
+        count: 'assertionCount',
         before: [
           createStaticTest({ name: 'a', assertionCount: 2 }),
           createStaticTest({ name: 'b', assertionCount: 1 }),
@@ -80,9 +81,26 @@ describe(findWeakenedTests, () => {
     ).toEqual([{ name: 'a', before: 2, after: 1 }]);
   });
 
+  it('finds tests with fewer `act` calls', () => {
+    expect(
+      findWeakenedTests({
+        count: 'actCount',
+        before: [
+          createStaticTest({ name: 'a', actCount: 2 }),
+          createStaticTest({ name: 'from an old baseline' }),
+        ],
+        after: [
+          createStaticTest({ name: 'a', actCount: 0 }),
+          createStaticTest({ name: 'from an old baseline', actCount: 0 }),
+        ],
+      }),
+    ).toEqual([{ name: 'a', before: 2, after: 0 }]);
+  });
+
   it('ignores missing tests as they are reported separately', () => {
     expect(
       findWeakenedTests({
+        count: 'assertionCount',
         before: [createStaticTest({ name: 'a', assertionCount: 2 })],
         after: [],
       }),

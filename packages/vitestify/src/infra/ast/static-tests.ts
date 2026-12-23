@@ -22,34 +22,59 @@ export function findStaticTests(args: {
   const { root } = new SgEditor(args.content, langFromPath(args.path));
   const localCallables = _findLocalCallables(root);
 
+  return _findTests(root).map(({ body, titles }) => ({
+    name: normalizeTestName(titles.map(({ text }) => text).join(' ')),
+    dynamicNamePattern: titles.some(({ isDynamic }) => isDynamic)
+      ? `^${titles.map(({ pattern }) => pattern).join('\\s+')}$`
+      : null,
+    actCount:
+      body == null
+        ? 0
+        : _countCalls({ node: body, localCallables, isCounted: _isAct }),
+    assertionCount:
+      body == null
+        ? 0
+        : _countCalls({ node: body, localCallables, isCounted: _isAssertion }),
+  }));
+}
+
+/** Lists the titles of the suites and the test, for each test of a file. */
+export function findTestTitles(args: {
+  content: string;
+  path: string;
+}): TestTitle[][] {
+  const { root } = new SgEditor(args.content, langFromPath(args.path));
+  return _findTests(root).map(({ titles }) => titles);
+}
+
+export interface TestTitle {
+  text: string;
+  /** Regular expression matching what the runner can turn the title into. */
+  pattern: string;
+  isDynamic: boolean;
+}
+
+function _findTests(
+  root: SgNode,
+): Array<{ body: SgNode | null; titles: TestTitle[] }> {
   return root.findAll({ rule: { kind: 'call_expression' } }).flatMap((call) => {
     const declaration = _parseDeclaration(call);
     if (declaration == null || declaration.isSuite) {
       return [];
     }
 
-    const declarations = [
-      ...call
-        .ancestors()
-        .reverse()
-        .filter((ancestor) => ancestor.kind() === 'call_expression')
-        .map((ancestor) => _parseDeclaration(ancestor))
-        .filter((ancestor) => ancestor != null)
-        .filter((ancestor) => ancestor.isSuite),
-      declaration,
-    ];
-    const body = call.field('arguments');
+    const suites = call
+      .ancestors()
+      .reverse()
+      .filter((ancestor) => ancestor.kind() === 'call_expression')
+      .map((ancestor) => _parseDeclaration(ancestor))
+      .filter((ancestor) => ancestor != null)
+      .filter((ancestor) => ancestor.isSuite);
 
     return [
       {
-        name: normalizeTestName(
-          declarations.map(({ title }) => title.text).join(' '),
-        ),
-        dynamicNamePattern: declarations.some(({ title }) => title.isDynamic)
-          ? `^${declarations.map(({ title }) => title.pattern).join('\\s+')}$`
-          : null,
-        assertionCount:
-          body == null ? 0 : _countAssertions({ node: body, localCallables }),
+        body: call.field('arguments'),
+        titles: [...suites, declaration].map(({ title }) => title),
       },
     ];
   });
@@ -57,13 +82,7 @@ export function findStaticTests(args: {
 
 interface Declaration {
   isSuite: boolean;
-  title: Title;
-}
-
-interface Title {
-  text: string;
-  pattern: string;
-  isDynamic: boolean;
+  title: TestTitle;
 }
 
 function _parseDeclaration(call: SgNode): Declaration | null {
@@ -142,7 +161,7 @@ function _parseTitle({
 }: {
   node: SgNode;
   isParameterized: boolean;
-}): Title {
+}): TestTitle {
   if (node.kind() !== 'string' && node.kind() !== 'template_string') {
     /* e.g. `describe(MyClass, …)` or `it(title, …)`. */
     return { text: node.text(), pattern: '[\\s\\S]*', isDynamic: true };
@@ -184,16 +203,18 @@ function _unescape(text: string): string {
 }
 
 /**
- * Counts distinct assertions reachable from a node, following local helpers.
+ * Counts distinct calls reachable from a node, following local helpers.
  */
-function _countAssertions({
+function _countCalls({
+  isCounted,
   node,
   localCallables,
 }: {
+  isCounted: (call: SgNode) => boolean;
   node: SgNode;
   localCallables: ReadonlyMap<string, SgNode>;
 }): number {
-  const assertions = new Set<number>();
+  const countedCalls = new Set<number>();
   const visited = new Set<number>();
   const queue = [node];
 
@@ -204,8 +225,8 @@ function _countAssertions({
     visited.add(current.id());
 
     for (const call of current.findAll({ rule: { kind: 'call_expression' } })) {
-      if (_isAssertion(call)) {
-        assertions.add(call.id());
+      if (isCounted(call)) {
+        countedCalls.add(call.id());
         continue;
       }
 
@@ -223,7 +244,17 @@ function _countAssertions({
     }
   }
 
-  return assertions.size;
+  return countedCalls.size;
+}
+
+function _isAct(call: SgNode): boolean {
+  const callee = call.field('function');
+  return (
+    (callee?.kind() === 'member_expression'
+      ? callee.field('property')
+      : callee
+    )?.text() === 'act'
+  );
 }
 
 function _isAssertion(call: SgNode): boolean {

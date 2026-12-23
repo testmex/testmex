@@ -15,6 +15,7 @@ import {
 } from '../core/models/test-baseline';
 import {
   isReportedFile,
+  normalizeTestName,
   type JsonTestFileResult,
   type JsonTestReport,
 } from '../core/models/test-report';
@@ -22,6 +23,7 @@ import type { FileSystem } from '../core/ports/file-system';
 import { findStaticTests } from '../infra/ast/static-tests';
 import { fileTags } from '../packs/core/identifiers';
 import { renameJestToSpecFile } from '../packs/jest/jest-core';
+import { findDuplicateSnapshots } from '../packs/jest/snapshots';
 import { formatFindings, type AgentPlan } from './agent-task-planner';
 import { compareTests, findWeakenedTests } from './compare-tests';
 
@@ -151,6 +153,7 @@ export class Checker {
     workspace: ReadonlyWorkspace;
   }): Promise<void> {
     const report = await this._readReport({ collector, project });
+    await this._checkSnapshots({ collector, project, workspace });
 
     for (const baselineFile of project.baselineFiles) {
       collector.countBefore(baselineFile.tests?.length ?? 0);
@@ -188,9 +191,24 @@ export class Checker {
       }
 
       const content = await workspace.tree.maybeReadFile(file.path);
-      for (const { after, before, name } of findWeakenedTests({
+      const staticTests = {
         before: baselineFile.staticTests,
         after: findStaticTests({ content: content ?? '', path: file.path }),
+      };
+      for (const { after, before, name } of findWeakenedTests({
+        ...staticTests,
+        count: 'actCount',
+      })) {
+        /* This is fine if what follows can't pass before the update. */
+        collector.warning(
+          'lost-act',
+          file.path,
+          `"${name}" had ${before} \`act\` calls, and now has ${after}: make sure that no assertion passes just because the update is not rendered yet`,
+        );
+      }
+      for (const { after, before, name } of findWeakenedTests({
+        ...staticTests,
+        count: 'assertionCount',
       })) {
         collector.issue(
           'weakened-test',
@@ -208,6 +226,32 @@ export class Checker {
             isReportedFile(name, file.path),
           ),
         });
+      }
+    }
+  }
+
+  private async _checkSnapshots({
+    collector,
+    project,
+    workspace,
+  }: {
+    collector: IssueCollector;
+    project: CheckedProject;
+    workspace: ReadonlyWorkspace;
+  }): Promise<void> {
+    for (const { path, tags } of project.files) {
+      const content = tags.includes(fileTags.snapshot)
+        ? await workspace.tree.maybeReadFile(path)
+        : null;
+
+      for (const { hasSameValue, jestKey } of findDuplicateSnapshots(
+        content ?? '',
+      )) {
+        collector.issue(
+          'duplicate-snapshot',
+          path,
+          `Vitest wrote "${jestKey}" again instead of comparing it, and the value is ${hasSameValue ? 'the same: delete the one from Jest' : 'different: check why, then delete the one from Jest'}`,
+        );
       }
     }
   }
@@ -342,6 +386,16 @@ function _checkFileResults({
         path,
         `"${name}" was not there before the migration`,
       );
+    }
+    for (const { after, before } of matched) {
+      const name = normalizeTestName(before.name);
+      if (name !== after.name) {
+        collector.warning(
+          'renamed-test',
+          path,
+          `"${name}" is now "${after.name}"`,
+        );
+      }
     }
     _checkStatuses({ collector, path, tests: matched });
   });
