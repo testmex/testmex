@@ -2,7 +2,7 @@
 /**
  * Lets an agent migrate a copy of the workspace, then scores the result.
  *
- *   node bench.mjs --arm agent|vitestify --name <run name> [--model sonnet]
+ *   node bench.mjs --arm bare|agent|vitestify --name <run name> [--model sonnet]
  *
  * Both arms get the same goal, model, permissions, and knowledge: the "agent"
  * arm reads the recipes of vitestify from an instructions file. What differs is
@@ -43,6 +43,8 @@ Migrate all the tests of this workspace from Jest to Vitest.
 - Do not commit. Work autonomously until everything is done: nobody can answer questions.`;
 
 const ARMS = {
+  /* What the agent knows by itself. */
+  bare: { prompt: GOAL, prepare: () => undefined },
   agent: {
     prompt: `${GOAL}\n\nFollow the instructions in MIGRATION.md.`,
     prepare: (root) =>
