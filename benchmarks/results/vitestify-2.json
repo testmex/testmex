@@ -1,0 +1,57 @@
+{
+  "arm": "vitestify",
+  "agent": {
+    "outcome": "success",
+    "minutes": 18.1,
+    "costUsd": 1.34,
+    "turns": 38,
+    "toolCalls": {
+      "Bash": 37
+    },
+    "tokens": {
+      "output": 46166,
+      "thinking": 14260,
+      "input": 70,
+      "cacheWrite": 131753,
+      "cacheRead": 3553406,
+      "total": 3731395,
+      "requests": 35,
+      "peakContext": 154098
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest: 217 tests in 47 files (215 pass, 1 was already skipped and 1 is a todo). The frontend tests run in headless Chromium, and `vitestify --check` reports the migration as done. Each project passes with `npx vitest run --config vitest.config.mts`, and typechecks cleanly. Nothing is committed, and the code under test is unchanged.\n\n**What changed**\n- The frontend tests use `vitest-browser-react`, locators, browser actions and retrying assertions.\n- I removed the Jest configs, and the Jest, Testing Library and `jest-environment-jsdom` dependencies.\n- `npm test` now runs all projects through a new root file, `vitest.workspace.mts`, and each project has a unique name.\n\n**Test changes worth reviewing** (titles are the same)\n- **Toaster \"shows a message then hides it\":** it failed intermittently because the browser click could move the fake clock forward by 50 ms. The test now measures from the click itself, so it still checks the exact 5-second boundary. It then passed 40 runs in a row.\n- **OperationList loader:** the mocked data arrived before the loader could be seen, so the test now decides when loading finishes.\n- **Popin \"closes with escape\":** in a real browser, Enter would press the focused close button, so the test moves focus away first.\n- **Tooltip \"shows on focus\":** it now focuses and blurs with Tab.\n- **Snapshots:** the CSV inline snapshot and the snapshot file keys are in Vitest's format. The stored values are the same.\n\n**Exceptions to \"browser actions only\"**\n`file-drop.spec.tsx` still sends drag and drop events directly (three places), because a browser action can't drag files in from the operating system. Each one has a comment explaining why.\n\n**Still there**\n- `jsdom` is still installed, though no test or config uses it. It comes in as an optional peer of Vitest through `@testmex/vitestify`, so removing that tool and `.vitestify/` once you're done should clear it.\n- Vite warns that `vite-tsconfig-paths` can be replaced by its built-in `resolve.tsconfigPaths`. It's harmless, and I left it."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 200, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"single\"}"
+      ],
+      "unexpected": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for %p"
+      ],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
