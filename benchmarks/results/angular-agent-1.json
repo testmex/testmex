@@ -1,0 +1,53 @@
+{
+  "arm": "agent",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 7.4,
+    "costUsd": 1.16,
+    "turns": 20,
+    "toolCalls": {
+      "Bash": 18,
+      "Read": 1
+    },
+    "tokens": {
+      "output": 47608,
+      "thinking": 19045,
+      "input": 36,
+      "cacheWrite": 128961,
+      "cacheRead": 1649522,
+      "total": 1826127,
+      "requests": 18,
+      "peakContext": 150463
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest 5 in headless Chromium, and all three projects pass with `npx vitest run --config vitest.config.mts`. Nothing is committed.\n\n| Project | Tests passing |\n|---|---|\n| `shared/ng-ui` | 39 |\n| `documents/feature` | 47 |\n| `appointments/feature` | 26 |\n\n- **Same tests:** the 112 titles and their results match the Jest run exactly, with no test skipped or focused.\n- **Stability:** 8 rounds with all three projects running in parallel had no failures, and `pnpm test` passes. Spec files also type-check when `rootDir` is set to the workspace root. Without that, the appointments project reports `rootDir` errors on its `ng-ui` imports.\n- **Code under test:** unchanged. The edits are to specs, test helpers, setup and config files, dependencies and the `test` script.\n- **Cleanup:** Jest, jsdom, Testing Library and their config files are removed.\n\nChanges worth checking in review:\n\n- **Synthetic events:** a few exact-timing tests (autocomplete, tooltip, confirm button, search debounce) still dispatch events directly. A real browser action moves the fake clock, which would blur the timing being tested. Each one has a `vitestify-ignore` comment.\n- **Timer count:** \"stops its timer when destroyed\" now advances one frame before counting timers, to let Angular's own scheduled refresh finish. The component's 3-second timer would still be counted if it leaked.\n- **Snapshot:** only the header and the key name changed; the stored HTML is identical.\n- **Shared `localStorage`:** browser test files share it, so the appointments project clears it before each test and runs its files one at a time.\n- **Added assertions:** a few tests now first check that an action took effect (such as focus or a button label) before asserting that nothing else happened. No assertion was removed.\n- **Other rewrites:**\n  - \"stops listening when destroyed\" (click outside) clicks the page root, because the empty body can't be clicked.\n  - The appointment page tests load their data with an app initializer, so it exists before the first navigation.\n  - In `money.pipe.spec.ts`, `%p` became `%s`, which produces the same titles.\n\nVite warns that it can now resolve path aliases itself. I kept `vite-tsconfig-paths` because `MIGRATION.md` asks for it; to drop it, set `resolve.tsconfigPaths: true` in the three configs."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

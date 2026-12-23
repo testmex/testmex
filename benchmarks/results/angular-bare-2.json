@@ -1,0 +1,53 @@
+{
+  "arm": "bare",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 9.7,
+    "costUsd": 1.29,
+    "turns": 26,
+    "toolCalls": {
+      "Bash": 24,
+      "Read": 1
+    },
+    "tokens": {
+      "output": 53645,
+      "thinking": 22712,
+      "input": 44,
+      "cacheWrite": 133635,
+      "cacheRead": 2187868,
+      "total": 2375192,
+      "requests": 22,
+      "peakContext": 155952
+    },
+    "permissionDenials": 0,
+    "summary": "All 112 tests now run on Vitest in headless Chromium, with the same titles as under Jest. Each project passes with `npx vitest run --config vitest.config.mts` (39, 47 and 26 tests), and eight repeated full runs were all green. Nothing from Testing Library, jsdom or Jest remains, I didn't edit any code under test, `playwright` is still 1.63.0, and nothing is committed.\n\n**Setup**\n- Each project has its own `vitest.config.mts`, built from a shared `vitest.preset.mts`. A root config lets `pnpm test` run all three.\n- Angular is compiled with `@analogjs/vite-plugin-angular`. The documents project stays zone-based, and unknown elements and properties still fail tests.\n\n**Choices worth checking**\n- **Fake timers:** Vitest moves a fake clock forward by itself during browser actions and retried assertions. That could let a delayed result pass too early or too late, so `vitest.setup.ts` turns it off by stubbing `vi.isFakeTimers()`. This relies on Vitest internals, so recheck it when you upgrade.\n- **`fakeAsync`:** I replaced it with Vitest fake timers, and kept its \"no timer left pending\" check as an explicit assertion.\n- **Snapshot:** I edited the stored file for Vitest's header and key format and removed some blank lines. The markup is unchanged, and it matches with snapshot writing disabled.\n- **Test-only changes:**\n  - The slot picker stub now has a button, so booking is a real click.\n  - The disabled confirm button is clicked with `force: true`.\n  - The `PageObject` helper is gone, replaced by locators.\n  - `localStorage` is cleared before each test, because test files now share one browser.\n- **Manual refreshes:** a few `fixture.detectChanges()` calls remain where the component doesn't refresh itself in a test, for example the inactivity banner's timer, which runs outside Angular.\n\nThat last case may be a real bug: `InactivityBanner` sets `isVisible` from a timer outside Angular without requesting a refresh. In the running app, the banner might not appear until something else triggers one.\n\nType-checking the appointments project reports `rootDir` errors for the shared UI imports. They come from the existing tsconfig layout, which I didn't change, and don't affect the test run."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

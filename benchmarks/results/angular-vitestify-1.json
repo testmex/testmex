@@ -1,0 +1,55 @@
+{
+  "arm": "vitestify",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 5.8,
+    "costUsd": 1.23,
+    "turns": 21,
+    "toolCalls": {
+      "Bash": 45,
+      "Agent": 3,
+      "Read": 4,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 47472,
+      "thinking": 17448,
+      "input": 100,
+      "cacheWrite": 209904,
+      "cacheRead": 1700212,
+      "total": 1957688,
+      "requests": 50,
+      "peakContext": 64840
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run on Vitest browser mode in headless Chromium. All 112 pass, the same number as on Jest, and the Vitestify check reports the migration is done.\n\n| Project | Tests passing |\n| --- | --- |\n| `appointments/feature` | 26 |\n| `documents/feature` | 47 |\n| `shared/ng-ui` | 39 |\n\nEach project passes with `npx vitest run --config vitest.config.mts`, and `npm test` at the root runs all three. Jest, jsdom and Testing Library are removed from the configs and direct dependencies. Playwright is still 1.63.0, the code under test is untouched, and nothing is committed.\n\n**Where tests don't use real browser actions or retrying assertions**\n\nThe check lists 11 places marked with `vitestify-ignore` comments. All are in tests that depend on exact timer durations, where waiting on the browser could move the fake clock:\n- **Synthetic events:** the debounce tests for autocomplete and document search, the tooltip delay tests and two confirm-button tests still use `dispatchEvent` or `element.click()`.\n- **Non-retrying assertions:** some in countdown, autocomplete and confirm-button check the DOM once.\n\n**Changes in how some tests work**\n- In `appointment-page.spec.ts`, the stubbed child now calls `emit()` on its `booked` output instead of using `triggerEventHandler`.\n- The click-outside \"stops listening when destroyed\" test clicks `document.documentElement` instead of `document.body`.\n- `document-search.spec.ts` uses Vitest fake timers instead of `fakeAsync`.\n- In the pagination test, I added a check that only one button is marked as the current page, which the old query enforced implicitly.\n\n**Other edits**\n- I added a root `vitest.config.mts` and gave each project a unique `name`.\n- The root `test` script is now `vitest run`, and `tsconfig.base.json` uses `vitest/globals` types.\n- I fixed leftover two-argument `vi.fn<…>` type errors in two specs.\n\n`tsc` still reports `rootDir` errors (TS6059) in `appointments/feature`, because it imports source files from `shared/ng-ui`. I didn't check whether that happened before the migration. Vite also suggests replacing `vite-tsconfig-paths` with its built-in `resolve.tsconfigPaths` option; this is optional."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

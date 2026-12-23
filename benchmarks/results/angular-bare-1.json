@@ -1,0 +1,52 @@
+{
+  "arm": "bare",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 11.4,
+    "costUsd": 1.32,
+    "turns": 29,
+    "toolCalls": {
+      "Bash": 28
+    },
+    "tokens": {
+      "output": 52160,
+      "thinking": 20375,
+      "input": 40,
+      "cacheWrite": 150196,
+      "cacheRead": 1933070,
+      "total": 2135466,
+      "requests": 20,
+      "peakContext": 150198
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run on Vitest browser mode in headless Chromium. The same 112 tests, with identical titles, pass in each project with `npx vitest run --config vitest.config.mts`, and from the root with `pnpm test`. Type checks are clean, and nothing is committed.\n\n**What changed**\n- Each project has its own `vitest.config.mts`, built from a shared preset in `testing/`, with Angular compiled by `@analogjs/vite-plugin-angular` in JIT mode.\n- Component and directive tests use `vitest-browser-angular`, locators, browser actions and retrying assertions.\n- Jest, Testing Library and jsdom are removed. Playwright is still 1.63.0, and no browsers were downloaded.\n- The code under test is untouched.\n\n**Checking the tests weren't weakened**\nIn a throwaway copy, I broke the code on purpose: delays off by 1 ms, a removed `markForCheck()`, a changed template and an unknown element. The tests failed each time. The full suite also passed 7 times in a row, including 2 runs with the CPUs saturated.\n\n**Things worth knowing**\n- **Fake timers:** Vitest moves the fake clock by itself while it waits on clicks or assertions, which would blur exact delays. `testing/fake-timers.ts` stops that by stubbing `vi.advanceTimersByTime`, so a Vitest upgrade could affect it.\n- **Zone.js:** the documents project still runs zone-based, as it did under Jest. The other two are zoneless.\n- **Former `fakeAsync` tests:** they now check explicitly that no timers are left over.\n- **Snapshot:** I regenerated it in Vitest's format. The table is the same, without some blank lines.\n- **One title format:** `%p` became `%s` in the money pipe test so the titles stay identical.\n\n**Small adjustments in the specs**\n- The \"disabled confirm button\" test uses a forced click, because Playwright won't click a disabled button normally.\n- The tooltip test's host has an extra paragraph to move the mouse to.\n- The slot-booked test still fires the stub's output directly, since the stub has nothing to click.\n- I replaced `testing/page-object.ts` with a small `texts.ts` helper.\n- I added `rootDir` to each `tsconfig.spec.json` so TypeScript 6 accepts imports from outside the project folder."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

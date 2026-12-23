@@ -1,0 +1,56 @@
+{
+  "arm": "vitestify",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 5.6,
+    "costUsd": 1.23,
+    "turns": 22,
+    "toolCalls": {
+      "Bash": 44,
+      "Agent": 3,
+      "Read": 3,
+      "ReadNotifications": 1,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 47156,
+      "thinking": 17281,
+      "input": 106,
+      "cacheWrite": 207426,
+      "cacheRead": 1876818,
+      "total": 2131506,
+      "requests": 53,
+      "peakContext": 59404
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run on Vitest in headless Chromium browser mode. Each project passes with `npx vitest run --config vitest.config.mts`: 26 in `appointments/feature`, 47 in `documents/feature` and 39 in `shared/ng-ui`. That is 112 tests, the same number as on Jest, and `vitestify --check` reports the migration is done. Nothing is committed, the code under test is unchanged, and Playwright is still 1.63.0.\n\nJest, jsdom and Testing Library are removed from the configs and direct dependencies. jsdom still appears in Vitest's install path as an optional peer, but no test uses it.\n\n**Changes beyond a straight conversion**\n- **Exact-timing tests:** a few tests with fake timers still use synthetic events or assertions that don't retry, because a real action or a retry would move the fake clock. This is 10 places, each with a `vitestify-ignore` comment giving the reason.\n- **Search debounce tests:** in `document-search.spec.ts`, `fakeAsync`/`tick` became Vitest fake timers.\n- **Test helper:** in the documents page object, `click` is now a real browser click, while `fill` stays synthetic for the timing reason above.\n- **Stubbed child event:** in `appointment-page.spec.ts`, `triggerEventHandler('booked')` became `booked.emit()` on the stub.\n- **One weaker-looking query:** \"marks the current page\" now finds the button with the CSS selector `button[aria-current=\"page\"]` instead of a role query. It checks the same attribute, but no longer goes through the accessibility role.\n- **Snapshot:** the calendar snapshot's header and key changed to Vitest's format.\n\n**What I added at the workspace root**\n- A `vitest.config.mts` so that `npm test` still runs everything (112 passing), with a unique project name in each project's config.\n- `tsconfig.base.json` now loads `vitest/globals` types instead of the Jest ones.\n\n**Still open**\n- Type-checking `appointments/feature` reports 9 `TS6059` (`rootDir`) errors. The original code produces the same 9, so I left them. The other two projects type-check cleanly.\n- The install warned that one package expects TypeScript 5, while the workspace has 6.0.3. The tests pass regardless.\n- The `.vitestify` folder with the migration reports is still there, and you can delete it."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

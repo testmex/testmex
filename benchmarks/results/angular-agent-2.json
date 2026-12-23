@@ -1,0 +1,52 @@
+{
+  "arm": "agent",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 8.1,
+    "costUsd": 1.19,
+    "turns": 28,
+    "toolCalls": {
+      "Bash": 27
+    },
+    "tokens": {
+      "output": 47001,
+      "thinking": 15926,
+      "input": 42,
+      "cacheWrite": 129997,
+      "cacheRead": 1969317,
+      "total": 2146357,
+      "requests": 21,
+      "peakContext": 152332
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run in Vitest browser mode (headless Chromium), with the same 112 titles as under Jest. All three projects pass with `npx vitest run --config vitest.config.mts`, and also passed three runs in a row through `npm test`. Nothing is committed, and the code under test is unchanged.\n\n| Project | Tests | Change detection |\n|---|---|---|\n| `shared/ng-ui` | 39 | zoneless, as before |\n| `documents/feature` | 47 | zone.js, as before |\n| `appointments/feature` | 26 | zoneless, as before |\n\nJest, jsdom, Testing Library, their config files and `@types/jest` are removed. The root `test` script now runs Vitest in each project. No assertions were lost or loosened.\n\n**Changes worth a look in review**\n- **Snapshot:** I changed only the header and key of the `.snap` file by hand. The stored table is the Jest one and still matches.\n- **Exact-timing tests:** real browser actions can move the fake clock. Where a test checks an exact delay, it dispatches the event directly, with a `vitestify-ignore` comment giving the reason.\n- **Click after destroy:** \"stops listening when destroyed\" now clicks the page root instead of `<body>`, which may have no clickable area once the component is gone.\n- **Current page:** the pagination test finds `aria-current=\"page\"` with a CSS selector, because the role locator can't filter on it.\n- **Added assertion:** the cancel-appointment test now first checks that the button says \"Confirmer ?\", so the \"not cancelled yet\" check can't pass before the click is handled.\n- **`%p` titles:** Vitest doesn't expand `%p`, so I used `%s`. The test names come out the same (\"…for null\", \"…for undefined\").\n- **Config:** each project lists its `optimizeDeps.include`. Without it, a first run with a cold cache reloaded mid-test and failed.\n\n**Type check:** `tsc` passes on each project's `tsconfig.json`. On `appointments`, checking `tsconfig.spec.json` instead reports `TS6059` errors: its `outDir` setting conflicts with the import from `ng-ui`. I didn't change that file.\n\nVite also prints a notice that it can now resolve `tsconfig` paths without `vite-tsconfig-paths`. I kept the plugin because `MIGRATION.md` asks for it."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}
