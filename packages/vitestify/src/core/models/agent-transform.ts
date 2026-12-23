@@ -24,6 +24,8 @@ export type AgentTransformGroup = (typeof AGENT_TRANSFORM_GROUPS)[number];
 export interface Recipe {
   fileName: string;
   content: string;
+  /** What only some migrations need. The content links to them. */
+  details?: Recipe[];
 }
 
 export function defineAgentTransform(args: AgentTransform): AgentTransform {

@@ -25,9 +25,10 @@ async function main(): Promise<void> {
       return;
 
     case 'report': {
-      const { projects } = await new Vitestify().report({
-        groups: args.groups,
-      });
+      /* Agents read all the output, and they only need the result. */
+      const { projects } = await new Vitestify(
+        process.stdout.isTTY ? {} : { progressReporter: null },
+      ).report({ groups: args.groups });
       const remainingCount = projects.filter(
         (project) => !isDone(project),
       ).length;

@@ -6,7 +6,7 @@ import type {
   AgentTransformGroup,
 } from '../core/models/agent-transform';
 import type { CheckResult } from '../core/models/check-result';
-import type { Handoff } from '../core/models/handoff';
+import type { Handoff, HandoffOptions } from '../core/models/handoff';
 import { ProgressTracker } from '../core/models/progress-tracker';
 import type { Pack } from '../core/models/pack';
 import type { RelativePath } from '../core/models/relative-path';
@@ -138,13 +138,13 @@ export class Vitestify {
 
   /** Checks that the migration is complete and did not lose any test. */
   async check({ project }: { project?: string } = {}): Promise<CheckResult> {
-    const [baseline, handoff] = await Promise.all([
+    const [baseline, options] = await Promise.all([
       this._readHandoffFile<TestBaseline>(handoffPaths.baseline),
-      this._readHandoffFile<Handoff>(handoffPaths.report),
+      this._readHandoffFile<HandoffOptions>(handoffPaths.options),
     ]);
     const workspace = await this._silentScanner.scanWorkspace();
     const plan = await new AgentTaskPlanner({
-      agentTransforms: this._getAgentTransforms(handoff.groups),
+      agentTransforms: this._getAgentTransforms(options.groups),
     }).plan(workspace);
 
     return new Checker({ fileSystem: this._fileSystem }).check({

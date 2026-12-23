@@ -1,29 +1,23 @@
 # rolled-back
 
-These tests fail once migrated to Vitest, so they were restored as Jest tests (`.jest.cts` or `.jest.tsx`). The migrated attempt and its failure are given with each file.
+These tests fail on Vitest, so they were restored as `.jest.cts` or `.jest.tsx`.
 
-1. Start from the attempt: most of the work is done in it. Write it to its `.spec.ts` or `.spec.tsx` path.
-2. Fix what the failure says.
-3. Delete the `.jest.*` file, and its snapshot (`__snapshots__/*.jest.*.snap`) if there is one.
+1. Write the attempt to its `.spec.ts` or `.spec.tsx` path, and fix what the failure says. If all files of a project fail with the same error, fix the Vitest config first.
+2. Delete the `.jest.*` file, and its snapshot (`__snapshots__/*.jest.*.snap`).
 
-When all files of a project fail with the same error, fix the Vitest config first, then handle files.
+Symptoms (there are more [with Angular](./rolled-back-angular.md)):
 
-| Symptom                                                                               | Fix                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `done() callback is deprecated`, or a test that takes `done`                          | Vitest does not wait for `done`: the test passes without asserting. Return a promise: `() => new Promise<void>((resolve, reject) => …)`                                                      |
-| `is not a constructor` on a mock                                                      | `vi.fn(function () {…})` or `vi.fn(class {…})`: arrow functions cannot be used with `new`                                                                                                    |
-| Mocked default export is `undefined`, or `No "default" export is defined on the mock` | A `vi.mock` factory returns the module: `() => ({ default: … })`                                                                                                                             |
-| `Cannot access 'x' before initialization` in a `vi.mock` factory                      | Create the value with `vi.hoisted(() => …)`                                                                                                                                                  |
-| `vi.mock` call outside of the top level of the module                                 | Move it to the top level, or use `vi.doMock` and a dynamic `import()`                                                                                                                        |
-| `vi.isolateModules is not a function`                                                 | `vi.resetModules()`, then `await import('./module')`                                                                                                                                         |
-| `vi.importMock`/`vi.importActual` used without `await`                                | They are async: `await` them                                                                                                                                                                 |
-| `require is not defined`, or `require()` that ignores mocks                           | `await import()`                                                                                                                                                                             |
-| `__mocks__` next to a package in `node_modules` is ignored                            | Unlike Jest, it needs an explicit `vi.mock('package')`                                                                                                                                       |
-| Calls recorded in `beforeAll` or at the top level are gone                            | From Vitest 5, `clearMocks` is `true` by default: record them in `beforeEach`                                                                                                                |
-| `mockReset()` brings the original implementation back                                 | This is how it works in Vitest: set the implementation again after the reset                                                                                                                 |
-| Legacy fake timers                                                                    | `vi.useFakeTimers()`, without `{ legacyFakeTimers: true }`                                                                                                                                   |
-| Dependency injection gets `undefined` (NestJS, TypeORM, decorators)                   | Vite does not emit decorator metadata. Transform with SWC: `plugins: [swc.vite()]` from `unplugin-swc`                                                                                       |
-| Snapshot mismatch                                                                     | Check that only the formatting differs, then update it with `-u`. Values come from Jest: never update without comparing                                                                      |
-| `Expected to be running in 'ProxyZone'`                                               | Angular with zone.js: import `@analogjs/vitest-angular/setup-zone` in a setup file, set `globals: true`, and do not import `it` nor `beforeEach` from `vitest` in tests that use `fakeAsync` |
-| `NG0100`, or a view that does not refresh, in an Angular project that uses zone.js    | The tests became zoneless: `setupTestBed({ zoneless: false, providers: [provideZoneChangeDetection()] })`. Do not change the tests                                                           |
-| Snapshot with `_ngcontent-…` or `ng-…` attributes, or comments                        | Set `globals: true`, and import `@analogjs/vitest-angular/setup-serializers` in a setup file                                                                                                 |
+- `done() callback is deprecated`, or a test that takes `done`: Vitest does not wait for it, so the test passes without asserting. Return a promise: `() => new Promise<void>((resolve, reject) => …)`.
+- `is not a constructor` on a mock: arrow functions can't be used with `new`. Use `vi.fn(function () {…})` or `vi.fn(class {…})`.
+- `No "default" export is defined on the mock`, or a default export that is `undefined`: a `vi.mock` factory returns the module, `() => ({ default: … })`.
+- `Cannot access 'x' before initialization` in a `vi.mock` factory: create the value with `vi.hoisted(() => …)`.
+- `vi.mock` that is not at the top level: move it there, or use `vi.doMock` and `await import()`.
+- `vi.isolateModules is not a function`: `vi.resetModules()`, then `await import('./module')`.
+- `vi.importMock`, `vi.importActual`: they are async.
+- `require is not defined`, or `require()` that ignores mocks: `await import()`.
+- `__mocks__` next to `node_modules` is ignored: add `vi.mock('package')`.
+- Calls recorded in `beforeAll` or at the top level are gone: from Vitest 5, `clearMocks` is `true` by default. Record them in `beforeEach`.
+- `mockReset()` brings the original implementation back: set the mock implementation again after it.
+- Legacy fake timers: `vi.useFakeTimers()`, without options.
+- Dependency injection gets `undefined` (NestJS, TypeORM): Vite does not emit decorator metadata. Add `swc.vite()` from `unplugin-swc` to the plugins.
+- Snapshot mismatch: compare first, as values come from Jest. Only if nothing but the format differs, update with `-u`.

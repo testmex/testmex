@@ -27,10 +27,23 @@ const VITESTIFY = join(import.meta.dirname, '../packages/vitestify');
 const RESULTS = join(import.meta.dirname, 'results');
 const RECIPES = [
   ['Failures after the migration', 'packs/jest/rolled-back.recipe.md'],
-  ...['config', 'render', 'actions', 'assertions', 'mocks'].map((name) => [
+  [
+    'Failures after the migration, with Angular',
+    'packs/jest/rolled-back-angular.recipe.md',
+  ],
+  ...[
+    'config',
+    'render',
+    'render-react',
+    'render-angular',
+    'actions',
+    'assertions',
+    'mocks',
+  ].map((name) => [
     `Browser mode: ${name}`,
     `packs/browser-mode/recipes/browser-mode-${name}.md`,
   ]),
+  ['Browser mode: fake timers', 'packs/browser-mode/recipes/fake-timers.md'],
 ];
 
 const { values } = parseArgs({
@@ -140,11 +153,12 @@ function createInstructions() {
   );
   const recipes = RECIPES.map(([title, path]) => {
     const recipe = readFileSync(join(VITESTIFY, 'src', path), 'utf8');
-    return `## ${title}\n${recipe.replace(/^# .*\n/, '')}`;
+    /* All recipes are in the same file, so links would be broken. */
+    return `## ${title}\n${recipe.replace(/^# .*\n/, '').replace(/\[([^\]]+)\]\(\.\/[^)]+\)/g, '$1')}`;
   });
   /* This is about files that vitestify rolled back. */
   recipes[0] = recipes[0].replace(
-    /\nThese tests fail[\s\S]*?(?=When all files)/,
+    /\nThese tests fail[\s\S]*?(?=Symptoms)/,
     '\n',
   );
   return [instructions, ...recipes].join('\n');

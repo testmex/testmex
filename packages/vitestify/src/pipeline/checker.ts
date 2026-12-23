@@ -92,7 +92,7 @@ export class Checker {
         collector.warning(
           'ignored-finding',
           path,
-          `line ${line}: ${transform} ignored because "${reason}"`,
+          `${line} (${transform}): ${reason}`,
         );
       }
     }
@@ -173,9 +173,7 @@ export class Checker {
         collector.issue(
           'still-on-jest',
           jestFile.path,
-          file === undefined
-            ? 'not migrated yet'
-            : `delete it as ${file.path} replaces it`,
+          file === undefined ? '' : `replaced by ${file.path}`,
         );
       }
 
@@ -184,7 +182,7 @@ export class Checker {
           collector.issue(
             'missing-file',
             baselineFile.path,
-            `the file is gone with its ${baselineFile.tests?.length ?? baselineFile.staticTests.length} tests`,
+            `${baselineFile.tests?.length ?? baselineFile.staticTests.length} tests`,
           );
         }
         continue;
@@ -203,7 +201,7 @@ export class Checker {
         collector.warning(
           'lost-act',
           file.path,
-          `"${name}" had ${before} \`act\` calls, and now has ${after}: make sure that no assertion passes just because the update is not rendered yet`,
+          `"${name}": ${before} → ${after} \`act\` calls`,
         );
       }
       for (const { after, before, name } of findWeakenedTests({
@@ -213,7 +211,7 @@ export class Checker {
         collector.issue(
           'weakened-test',
           file.path,
-          `"${name}" had ${before} assertions, and now has ${after}`,
+          `"${name}": ${before} → ${after}`,
         );
       }
 
@@ -250,7 +248,7 @@ export class Checker {
         collector.issue(
           'duplicate-snapshot',
           path,
-          `Vitest wrote "${jestKey}" again instead of comparing it, and the value is ${hasSameValue ? 'the same: delete the one from Jest' : 'different: check why, then delete the one from Jest'}`,
+          `"${jestKey}" (${hasSameValue ? 'same value' : 'different value'})`,
         );
       }
     }
@@ -266,11 +264,7 @@ export class Checker {
     const reportPath = handoffPaths.testReport(project.path);
     const content = await this._fileSystem.maybeReadFile(reportPath);
     if (content === null) {
-      collector.issue(
-        'missing-report',
-        project.path,
-        `run the test command of the project to create ${reportPath}`,
-      );
+      collector.issue('missing-report', project.path, '');
       return null;
     }
 
@@ -280,11 +274,7 @@ export class Checker {
       time: report.startTime ?? 0,
     });
     if (modifiedPath !== null) {
-      collector.issue(
-        'stale-report',
-        project.path,
-        `run the test command of the project again as ${modifiedPath} changed since`,
-      );
+      collector.issue('stale-report', project.path, `${modifiedPath} changed`);
     }
 
     return report;
@@ -362,7 +352,7 @@ function _checkFileResults({
       collector.warning(
         'not-comparable',
         path,
-        `Jest did not run this file before the migration. Vitest runs ${tests.length} tests, the source code had ${baselineFile.staticTests.length}`,
+        `Vitest runs ${tests.length} tests, the source code had ${baselineFile.staticTests.length}`,
       );
       _checkStatuses({
         collector,
@@ -378,23 +368,15 @@ function _checkFileResults({
       staticTests: baselineFile.staticTests,
     });
     for (const { name } of missing) {
-      collector.issue('missing-test', path, `"${name}" is gone`);
+      collector.issue('missing-test', path, `"${name}"`);
     }
     for (const { name } of unexpected) {
-      collector.issue(
-        'unexpected-test',
-        path,
-        `"${name}" was not there before the migration`,
-      );
+      collector.issue('unexpected-test', path, `"${name}"`);
     }
     for (const { after, before } of matched) {
       const name = normalizeTestName(before.name);
       if (name !== after.name) {
-        collector.warning(
-          'renamed-test',
-          path,
-          `"${name}" is now "${after.name}"`,
-        );
+        collector.warning('renamed-test', path, `"${name}" → "${after.name}"`);
       }
     }
     _checkStatuses({ collector, path, tests: matched });
@@ -418,12 +400,12 @@ function _checkStatuses({
       collector.issue(
         'unexpected-test',
         path,
-        `"${after.name}" has a placeholder that Vitest does not support: use %j instead of %p`,
+        `"${after.name}": use %j, as Vitest does not support %p`,
       );
     }
 
     if (after.status === 'failed') {
-      const message = `"${after.name}" fails`;
+      const message = `"${after.name}"`;
       if (before?.status === 'failed') {
         collector.warning('failing-test', path, `${message}, as on Jest`);
       } else {
@@ -432,7 +414,7 @@ function _checkStatuses({
     }
 
     if (after.status === 'skipped' && before?.status !== 'skipped') {
-      collector.issue('skipped-test', path, `"${after.name}" is skipped`);
+      collector.issue('skipped-test', path, `"${after.name}"`);
     }
   }
 }

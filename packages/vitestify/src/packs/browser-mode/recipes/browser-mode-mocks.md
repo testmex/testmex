@@ -1,18 +1,16 @@
 # browser-mode-mocks
 
-In a browser, module namespaces are native and sealed: `vi.spyOn(namespace, 'fn')` throws.
+In a browser, module namespaces are sealed: `vi.spyOn(namespace, 'fn')` throws. Spying on objects, instances, and prototypes still works.
 
 ```ts
-// Before
 import * as api from './api';
+
+// Before
 vi.spyOn(api, 'loadUser').mockResolvedValue(user);
 
 // After
-import * as api from './api';
-vi.mock('./api', { spy: true });
+vi.mock('./api', { spy: true }); // at the top level of the file
 vi.mocked(api.loadUser).mockResolvedValue(user);
 ```
 
-- `vi.mock` goes at the top level of the file, and its path is the one of the mocked module, relative to the test.
-- `{ spy: true }` keeps the original implementation until it is overridden. `vi.restoreAllMocks()` does not restore automocks: if tests of the file rely on the original implementation, call `vi.mocked(api.loadUser).mockReset()`.
-- Spying on objects, instances, and prototypes (`vi.spyOn(repository, 'save')`, `vi.spyOn(Storage.prototype, 'setItem')`) still works.
+`{ spy: true }` keeps the original implementation until it is overridden. `vi.restoreAllMocks()` does not bring it back: use `vi.mocked(api.loadUser).mockReset()`.

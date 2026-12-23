@@ -2,30 +2,32 @@
 
 Run component tests in a real browser instead of an emulated DOM.
 
-1. Install what is missing: `vitest`, `@vitest/browser-playwright`, `playwright`, and the renderer of the framework (`vitest-browser-react`, `vitest-browser-angular`).
-2. Update the Vitest config of the project:
+1. Install what is missing: `vitest`, `@vitest/browser-playwright`, `playwright`, and `vitest-browser-react` or `vitest-browser-angular`.
+2. In the Vitest config, replace `environment: 'jsdom'`:
 
 ```ts
 import { playwright } from '@vitest/browser-playwright';
-import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
-  test: {
-    // remove: environment: 'jsdom'
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: 'chromium' }],
-    },
+test: {
+  browser: {
+    enabled: true,
+    headless: true,
+    provider: playwright(),
+    instances: [{ browser: 'chromium' }],
   },
-});
+},
+// React only. Otherwise, the first run discovers them, reloads, and can fail.
+optimizeDeps: {
+  include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'vitest-browser-react'],
+},
 ```
 
-3. Remove `@testing-library/jest-dom` from `setupFiles`: Vitest ships its own DOM matchers.
-4. Remove the setup file that calls `cleanup()` from Testing Library: `vitest-browser-react` cleans up before each test. Keep the setup file that calls `setupTestBed()` from Analog.
+3. From `setupFiles`, remove `@testing-library/jest-dom` (Vitest has its own DOM matchers) and the `cleanup()` of Testing Library (`render` does it). Keep `setupTestBed()` from Analog.
 
-If some tests of the project cannot run in a browser (they import `node:*`, or server code), split the project instead of keeping an emulated DOM:
+If something fails in the browser:
+
+- `process`, `global`, and `require` do not exist. For `process.env.X` in the code under test, use `define: { 'process.env.X': JSON.stringify('…') }`.
+- Tests that need Node (`node:*`, server code) go to another project of the same config. Match existing file names with `include`, do not rename them:
 
 ```ts
 test: {
@@ -35,15 +37,3 @@ test: {
   ],
 }
 ```
-
-Do not rename test files for this: write `include` patterns that match the existing names.
-
-The first run reloads tests, and can make them fail, when Vite discovers dependencies while they run. List them from the start. With React:
-
-```ts
-optimizeDeps: {
-  include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'vitest-browser-react'],
-},
-```
-
-`process`, `global`, and `require` do not exist in a browser. If the code under test reads `process.env.X`, use `define: { 'process.env.X': JSON.stringify('…') }` in the config.

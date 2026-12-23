@@ -42,15 +42,13 @@ describe(Vitestify, () => {
           'vitest.config.mts',
           '--reporter=default',
           '--reporter=json',
-          '--outputFile.json=../../.vitestify/test-reports/libs__recipe.json',
+          '--outputFile.json=../../.vitestify/data/test-reports/libs__recipe.json',
         ],
         migrated: ['libs/recipe/src/a.spec.ts'],
         rolledBack: [
           {
             path: 'libs/recipe/src/b.jest.cts',
-            target: 'libs/recipe/src/b.spec.ts',
             attempt: '.vitestify/attempts/libs/recipe/src/b.spec.ts.attempt',
-            recipe: '.vitestify/recipes/rolled-back.md',
             failures: [{ test: 'b', message: 'Error: 💥' }],
           },
         ],
@@ -69,25 +67,96 @@ describe(Vitestify, () => {
         ),
       )
       .toContain('vi.fn()');
-    expect
-      .soft(
-        await fileSystem.maybeReadFile(relativePath('.vitestify/HANDOFF.md')),
-      )
-      .toContain(
-        '| libs/recipe | 1 | - | .vitestify/projects/libs__recipe.md |',
-      );
-    expect
-      .soft(
-        await fileSystem.maybeReadFile(
-          relativePath('.vitestify/projects/libs__recipe.md'),
-        ),
-      )
-      .toContain('✗ b\nError: 💥');
+    expect.soft(
+      await fileSystem.maybeReadFile(relativePath('.vitestify/HANDOFF.md')),
+    ).toBe(`\
+# Vitestify handoff
+
+1 test files are on Vitest. This is all that is left:
+
+- [libs/recipe](projects/libs__recipe.md): 1 files
+
+1. Read the [rules](RULES.md), then follow the file of each project.
+2. Run \`npx @testmex/vitestify --check\`, and fix what it reports.
+3. Run \`npx @testmex/vitestify --cleanup\` to remove Jest, and review what it lists.
+`);
+    expect.soft(
+      await fileSystem.maybeReadFile(
+        relativePath('.vitestify/projects/libs__recipe.md'),
+      ),
+    ).toBe(`\
+# libs/recipe
+
+Follow the [rules](../RULES.md). Paths are relative to the project.
+
+## Rolled back
+
+These files failed on Vitest. Follow the [recipe](../recipes/rolled-back.md), starting from the attempt.
+
+src/b.jest.cts ([attempt](../attempts/libs/recipe/src/b.spec.ts.attempt)):
+
+\`\`\`
+✗ b
+Error: 💥
+\`\`\`
+
+## Verify
+
+\`\`\`sh
+(cd libs/recipe && npx vitest run --config vitest.config.mts --reporter=default --reporter=json --outputFile.json=../../.vitestify/data/test-reports/libs__recipe.json)
+npx @testmex/vitestify --check --project libs/recipe
+\`\`\`
+`);
+  });
+
+  it('lists the lines to migrate per file', async () => {
+    const { fileSystem, vitestify } = await setUpWithFailingTest();
+    await fileSystem.writeFile(
+      relativePath('libs/recipe/src/testing/driver.ts'),
+      `\
+import { fireEvent, screen } from '@testing-library/dom';
+export const save = () => fireEvent.click(screen.getByText('Save'));
+`,
+    );
+
+    await vitestify.report({ groups: ['browser-mode'] });
+
+    expect(
+      await fileSystem.maybeReadFile(
+        relativePath('.vitestify/projects/libs__recipe.md'),
+      ),
+    ).toContain(`\
+| File | [browser-mode-render](../recipes/browser-mode-render.md) | [browser-mode-actions](../recipes/browser-mode-actions.md) |
+| --- | --- | --- |
+| src/testing/driver.ts | 1 | 2 |
+`);
+  });
+
+  it('writes the recipes with all the files that they link to', async () => {
+    const { fileSystem, vitestify } = await setUpWithFailingTest();
+
+    await vitestify.report({ groups: ['browser-mode'] });
+
+    const recipes = await fileSystem.maybeReadFile(
+      relativePath('.vitestify/recipes/browser-mode-render.md'),
+    );
+    const links = [...(recipes ?? '').matchAll(/\]\(\.\/([^)#]+)\)/g)];
+    expect.soft(links.length).toBeGreaterThan(0);
+    for (const [, fileName] of links) {
+      expect
+        .soft(
+          await fileSystem.maybeReadFile(
+            relativePath(`.vitestify/recipes/${fileName}`),
+          ),
+          fileName,
+        )
+        .not.toBeNull();
+    }
   });
 
   it('records the baseline once, before the migration', async () => {
     const { fileSystem, vitestify } = await setUpWithFailingTest();
-    const baselinePath = relativePath('.vitestify/baseline.json');
+    const baselinePath = relativePath('.vitestify/data/baseline.json');
 
     await vitestify.report();
     const baseline = await fileSystem.maybeReadFile(baselinePath);
@@ -120,7 +189,7 @@ describe(Vitestify, () => {
       {
         type: 'still-on-jest',
         path: 'libs/recipe/src/b.jest.cts',
-        message: 'not migrated yet',
+        message: '',
       },
     ]);
 
@@ -234,7 +303,7 @@ async function setUpWithFailingTest({
     vitestify,
     writeVitestReport: (tests: string[]) =>
       fileSystem.writeFile(
-        relativePath('.vitestify/test-reports/libs__recipe.json'),
+        relativePath('.vitestify/data/test-reports/libs__recipe.json'),
         createReport(Object.fromEntries(tests.map((test) => [test, null]))),
       ),
   };

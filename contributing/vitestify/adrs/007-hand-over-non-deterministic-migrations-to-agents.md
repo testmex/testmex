@@ -12,6 +12,8 @@
 ## Decision
 
 - Vitestify never calls a model. `--report` migrates what is deterministic, then writes a **handoff** in `.vitestify`: per project, the files, the lines, the recipe, and the failed attempt of rolled back tests.
+- The handoff is **Markdown, made of small files that link to each other**: an agent only opens what it needs, and nothing is said twice. JSON is only for what vitestify reads again (`.vitestify/data`).
+- The handoff says **what to do, not how to organize the work**: using subagents is up to the agent.
 - `defineAgentTransform` is a **heuristic and a recipe**, without any rewrite. The same heuristic is the scope of the work and its done-check.
 - `--check` compares the workspace to a **baseline** recorded with Jest before the migration: tests come from the JSON reports of the runners, assertion counts come from the AST.
 - The **agent runs the tests** of the projects it changed. Vitestify runs the others. `--check` only reads the reports, and refuses those that are older than the files.

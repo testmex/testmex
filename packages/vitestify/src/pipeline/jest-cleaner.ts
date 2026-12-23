@@ -167,15 +167,14 @@ export function formatCleanupResult({
   removedDependencies,
 }: CleanupResult): string {
   return [
-    `Deleted files: ${deletedFiles.join(', ') || 'none'}`,
-    `Removed dependencies: ${removedDependencies.join(', ') || 'none'}`,
+    `Deleted ${deletedFiles.length} files, and removed ${removedDependencies.join(', ') || 'no dependencies'}.`,
     ...(leftovers.length > 0
       ? [
-          'To review, as it still mentions Jest or what it was used with:',
+          'To review:',
           ...leftovers.map(
             ({ line, path, text }) => `  ${path}:${line}: ${text}`,
           ),
         ]
-      : ['Nothing mentions Jest anymore.']),
+      : []),
   ].join('\n');
 }

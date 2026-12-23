@@ -41,7 +41,7 @@ describe(Checker, () => {
       {
         type: 'missing-test',
         path: 'apps/my-app/src/recipe.spec.ts',
-        message: '"serves" is gone',
+        message: '"serves"',
       },
     ]);
     expect.soft(testCount).toEqual({ before: 2, after: 1 });
@@ -55,7 +55,7 @@ describe(Checker, () => {
     expect((await check()).issues).toMatchObject([
       {
         type: 'unexpected-test',
-        message: '"burns" was not there before the migration',
+        message: '"burns"',
       },
     ]);
   });
@@ -64,7 +64,7 @@ describe(Checker, () => {
     const { check } = setUp({ after: { cooks: 'passed', serves: 'skipped' } });
 
     expect((await check()).issues).toMatchObject([
-      { type: 'skipped-test', message: '"serves" is skipped' },
+      { type: 'skipped-test', message: '"serves"' },
     ]);
   });
 
@@ -81,7 +81,7 @@ describe(Checker, () => {
     const { check } = setUp({ after: { cooks: 'failed', serves: 'passed' } });
 
     expect((await check()).issues).toMatchObject([
-      { type: 'failing-test', message: '"cooks" fails' },
+      { type: 'failing-test', message: '"cooks"' },
     ]);
   });
 
@@ -97,7 +97,7 @@ describe(Checker, () => {
     expect
       .soft(warnings)
       .toMatchObject([
-        { type: 'failing-test', message: '"cooks" fails, as on Jest' },
+        { type: 'failing-test', message: '"cooks", as on Jest' },
       ]);
   });
 
@@ -109,7 +109,7 @@ describe(Checker, () => {
     expect((await check()).issues).toMatchObject([
       {
         type: 'weakened-test',
-        message: '"cooks" had 2 assertions, and now has 1',
+        message: '"cooks": 2 → 1',
       },
     ]);
   });
@@ -121,7 +121,7 @@ describe(Checker, () => {
       {
         type: 'still-on-jest',
         path: 'apps/my-app/src/recipe.jest.cts',
-        message: 'not migrated yet',
+        message: '',
       },
     ]);
   });
@@ -133,7 +133,7 @@ describe(Checker, () => {
       {
         type: 'missing-file',
         path: 'apps/my-app/src/recipe.spec.ts',
-        message: 'the file is gone with its 2 tests',
+        message: '2 tests',
       },
     ]);
   });
@@ -141,7 +141,7 @@ describe(Checker, () => {
   it('requires a test report', async () => {
     const { check, fileSystem } = setUp();
     await fileSystem.deleteFile(
-      relativePath('.vitestify/test-reports/apps__my-app.json'),
+      relativePath('.vitestify/data/test-reports/apps__my-app.json'),
     );
 
     expect((await check()).issues).toMatchObject([
@@ -211,8 +211,7 @@ describe(Checker, () => {
       {
         type: 'unexpected-test',
         path: 'apps/my-app/src/recipe.spec.ts',
-        message:
-          '"serves %p" has a placeholder that Vitest does not support: use %j instead of %p',
+        message: '"serves %p": use %j, as Vitest does not support %p',
       },
     ]);
   });
@@ -275,7 +274,7 @@ describe(Checker, () => {
     expect.soft(warnings).toMatchObject([
       {
         type: 'ignored-finding',
-        message: 'line 2: browser-mode-actions ignored because "no equivalent"',
+        message: '2 (browser-mode-actions): no equivalent',
       },
     ]);
   });
@@ -294,7 +293,7 @@ describe(Checker, () => {
       {
         type: 'renamed-test',
         path: 'apps/my-app/src/recipe.spec.ts',
-        message: '"serves {"a": 1, "b": 2}" is now "serves {"b":2,"a":1}"',
+        message: '"serves {"a": 1, "b": 2}" → "serves {"b":2,"a":1}"',
       },
     ]);
   });
@@ -313,9 +312,7 @@ describe(Checker, () => {
     expect.soft(warnings).toMatchObject([
       {
         type: 'lost-act',
-        message: expect.stringContaining(
-          '"cooks" had 1 `act` calls, and now has 0',
-        ),
+        message: '"cooks": 1 → 0 `act` calls',
       },
     ]);
   });
@@ -332,7 +329,7 @@ exports[\`recipe > cooks 1\`] = \`2\`;
       {
         type: 'duplicate-snapshot',
         path: 'apps/my-app/__snapshots__/recipe.spec.ts.snap',
-        message: expect.stringContaining('the value is different'),
+        message: '"recipe cooks 1" (different value)',
       },
     ]);
   });
@@ -373,7 +370,9 @@ function setUp({
   snapshot?: string;
 } = {}) {
   const originalPath = relativePath('apps/my-app/src/recipe.spec.ts');
-  const reportPath = relativePath('.vitestify/test-reports/apps__my-app.json');
+  const reportPath = relativePath(
+    '.vitestify/data/test-reports/apps__my-app.json',
+  );
   const fileSystem = new FileSystemFake();
   fileSystem.configure({
     [relativePath(`apps/my-app/${fileName}`)]: content,

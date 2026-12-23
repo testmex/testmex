@@ -8,10 +8,13 @@ import type { RolledBackFile } from './transform';
  * and how to do it.
  */
 export interface Handoff {
-  version: 1;
-  /** Opt-in groups that were requested. `--check` checks the same ones. */
-  groups: AgentTransformGroup[];
   projects: HandoffProject[];
+}
+
+/** What `--check` has to know about the `--report` that came before. */
+export interface HandoffOptions {
+  /** Opt-in groups that were requested. */
+  groups: AgentTransformGroup[];
 }
 
 export interface HandoffProject extends Project {
@@ -27,9 +30,6 @@ export interface HandoffRolledBackFile
   extends Omit<RolledBackFile, 'attempt' | 'attemptPath'> {
   /** Path of the file containing the migrated content that failed. */
   attempt: RelativePath;
-  /** Path that the migrated test must have. */
-  target: RelativePath;
-  recipe: RelativePath;
 }
 
 export interface AgentTask {

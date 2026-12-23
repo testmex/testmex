@@ -6,15 +6,15 @@ import { FileSystemFake } from '../core/ports/file-system.fake';
 import { DoneProjectsTester } from './done-projects-tester';
 
 const TEST_COMMAND = ['npx', 'vitest', 'run'];
-const REPORT_PATH = relativePath('.vitestify/test-reports/libs__done.json');
+const REPORT_PATH = relativePath(
+  '.vitestify/data/test-reports/libs__done.json',
+);
 
 describe(DoneProjectsTester, () => {
   it('only runs the tests of projects that do not need an agent', async () => {
     const { commandRunner, fileSystem, tester } = setUp({ output: '' });
 
     await tester.test({
-      version: 1,
-      groups: [],
       projects: [
         createProject('libs/done'),
         createProject('libs/empty', { migrated: [] }),
@@ -42,8 +42,6 @@ describe(DoneProjectsTester, () => {
     });
 
     await tester.test({
-      version: 1,
-      groups: [],
       projects: [createProject('libs/done')],
     });
 
