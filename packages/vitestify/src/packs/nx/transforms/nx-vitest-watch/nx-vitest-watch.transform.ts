@@ -1,6 +1,9 @@
 import type { SgNode } from '@ast-grep/napi';
 import { defineFileTransform } from '../../../../core/domain/define-file-transform';
-import { objectNodeToRecord } from '../../../../infra/ast/ast-utils';
+import {
+  objectNodeToRecord,
+  langFromPath,
+} from '../../../../infra/ast/ast-utils';
 import type { SgRootNode } from '../../../../infra/ast/sg-editor';
 import { SgEditor } from '../../../../infra/ast/sg-editor';
 import { fileTags } from '../../../core/identifiers';
@@ -8,8 +11,8 @@ import { fileTags } from '../../../core/identifiers';
 export const nxVitestWatchTransform = defineFileTransform({
   name: 'nx-vitest-watch',
   fileTags: [fileTags.vitestConfig],
-  apply: (content) => {
-    const editor = new SgEditor(content);
+  apply: (content, { path }) => {
+    const editor = new SgEditor(content, langFromPath(path));
     const config = _findVitestConfig(editor.root);
     const testConfigNode = config?.test;
     const testConfigRecord = objectNodeToRecord(testConfigNode);

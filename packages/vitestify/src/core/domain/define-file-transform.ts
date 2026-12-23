@@ -1,11 +1,12 @@
 import type { FindingType } from '../models/finding';
+import type { RelativePath } from '../models/relative-path';
 import { defineTransform, type Transform } from '../models/transform';
 import type { FileInfo, FileTag } from './workspace';
 import { yieldToEventLoop } from '../utils/yield-to-event-loop';
 
 interface DefineFileTransformBase {
   name: string;
-  apply: (content: string) => string;
+  apply: (content: string, file: { path: RelativePath }) => string;
 }
 
 export type DefineFileTransformTags =
@@ -40,7 +41,7 @@ export function defineFileTransform(args: DefineFileTransformArgs): Transform {
         const content = await tree.maybeReadFile(file.path);
 
         if (content != null) {
-          const updatedContent = args.apply(content);
+          const updatedContent = args.apply(content, { path: file.path });
 
           /* Do not count unchanged files. */
           if (updatedContent !== content) {

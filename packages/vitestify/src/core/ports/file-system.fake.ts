@@ -4,12 +4,21 @@ import type { FileSystem, ScanDirectoryOptions } from './file-system';
 
 export class FileSystemFake implements FileSystem {
   private readonly _files = new Map<RelativePath, string>();
+  private readonly _modifiedTimes = new Map<RelativePath, number>();
 
   configure(entries: Record<RelativePath, string>): void {
     this._files.clear();
     for (const [path, content] of Object.entries(entries)) {
       this._files.set(path as RelativePath, content);
     }
+  }
+
+  setModifiedTime(path: RelativePath, time: number): void {
+    this._modifiedTimes.set(path, time);
+  }
+
+  async maybeGetModifiedTime(path: RelativePath): Promise<number | null> {
+    return this._files.has(path) ? (this._modifiedTimes.get(path) ?? 0) : null;
   }
 
   async maybeReadFile(path: RelativePath): Promise<string | null> {

@@ -10,13 +10,24 @@ export class TerminalProgressReporter implements ProgressReporter {
   private readonly _engine = new TerminalProgressEngine();
   private _previous: ProgressSnapshot | null = null;
   private _activeSpinner: ReturnType<typeof spinner> | undefined;
+  private readonly _isInteractive: boolean;
+
+  constructor({
+    isInteractive = process.stdout.isTTY === true,
+  }: { isInteractive?: boolean } = {}) {
+    this._isInteractive = isInteractive;
+  }
 
   notify(snapshot: ProgressSnapshot): void {
     for (const instruction of this._engine.computeInstructions(
       this._previous,
       snapshot,
     )) {
-      this._executeInstruction(instruction);
+      if (this._isInteractive) {
+        this._executeInstruction(instruction);
+      } else {
+        this._logInstruction(instruction);
+      }
     }
 
     this._previous = snapshot;
@@ -44,6 +55,19 @@ export class TerminalProgressReporter implements ProgressReporter {
       case 'spinnerError':
         this._activeSpinner?.error(instruction.message);
         this._activeSpinner = undefined;
+        break;
+    }
+  }
+  /** Logs are read by a CI or an agent: only keep the outcome of each step. */
+  private _logInstruction(instruction: TerminalProgressInstruction): void {
+    switch (instruction.kind) {
+      case 'intro':
+      case 'outro':
+      case 'spinnerStop':
+        console.log(instruction.message);
+        break;
+      case 'spinnerError':
+        console.log(`✗ ${instruction.message}`);
         break;
     }
   }

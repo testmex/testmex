@@ -1,5 +1,8 @@
 import { basename, dirname, join } from 'node:path/posix';
-import type { FileTag, ReadonlyWorkspace } from '../../../core/domain/workspace';
+import type {
+  FileTag,
+  ReadonlyWorkspace,
+} from '../../../core/domain/workspace';
 import type { EnrichmentFileInfo } from '../../../core/models/workspace-state';
 import { defineEnricher } from '../../../core/models/enricher';
 import {
@@ -92,9 +95,7 @@ async function* _discoverJestFiles(
       yield { path, type: fileTags.test };
     }
 
-    if (
-      JEST_CONFIG_FILE_NAMES.some((name) => basename(path).endsWith(name))
-    ) {
+    if (JEST_CONFIG_FILE_NAMES.some((name) => basename(path).endsWith(name))) {
       yield { path, type: fileTags.jestConfig };
     }
   }
@@ -121,8 +122,7 @@ async function _discoverJestSetupFileInfos(
         setupFilePath,
         jestConfigDirectory,
       );
-      const exists =
-        (await workspace.tree.maybeReadFile(resolvedPath)) != null;
+      const exists = (await workspace.tree.maybeReadFile(resolvedPath)) != null;
 
       if (exists) {
         fileInfos.push({

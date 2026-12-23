@@ -1,10 +1,14 @@
-import { basename, dirname } from 'node:path/posix';
+import { basename, dirname, join } from 'node:path/posix';
+import type { JsonTestReport } from '../../../../core/models/test-report';
 import type { ActivityStep } from '../../../../core/models/progress-tracker/activity-step';
 import {
   relativePath,
   type RelativePath,
 } from '../../../../core/models/relative-path';
 import type {
+  RollbackResult,
+  RolledBackFile,
+  TestFailure,
   TransformOptions,
   VerifyOptions,
 } from '../../../../core/models/transform';
@@ -15,6 +19,7 @@ import {
 } from '../../../../core/models/transform';
 import { fileTags } from '../../../core/identifiers';
 import { renameJestToSpecFile, renameSpecToJestFile } from '../../jest-core';
+import { jestDoneTransform } from './jest-done/jest-done.transform';
 import { jestFocusSkipShorthandTransform } from './jest-focus-skip-shorthand/jest-focus-skip-shorthand.transform';
 import { jestGlobalsImportTransform } from './jest-globals-import/jest-globals-import.transform';
 import { jestMockTransform } from './jest-mock/jest-mock.transform';
@@ -28,6 +33,7 @@ import { vitestImportsTransform } from './vitest-imports/vitest-imports.transfor
 
 const JEST_TEST_TRANSFORMS = [
   jestGlobalsImportTransform,
+  jestDoneTransform,
   jestMockTransform,
   jestSetMockTransform,
   jestSetTimeoutTransform,
@@ -38,6 +44,15 @@ const JEST_TEST_TRANSFORMS = [
   vitestImportsTransform,
   renameJestToSpecTransform,
 ] as const satisfies readonly Transform[];
+
+/* From Vitest 5, the JSON reporter writes to this file instead of stdout. */
+const VITEST_JSON_REPORT_PATH = '.vitest/json/output.json';
+const VITEST_JSON_REPORT_MESSAGE = 'JSON report written to';
+
+const VITEST_IMPORT_PATTERN = /from\s+['"]vitest(?:\/[\w-]+)?['"]/;
+
+const MAX_FAILURES_PER_FILE = 5;
+const MAX_FAILURE_MESSAGE_LINES = 12;
 
 export const jestTestTransform = defineTransform({
   name: 'jest-test',
@@ -73,7 +88,8 @@ async function _captureOriginalContents({
     const content = await workspace.tree.maybeReadFile(testPath);
     const finalPath = renameJestToSpecFile(testPath) ?? testPath;
 
-    if (content !== null) {
+    /* Files that are already on Vitest have no Jest version to go back to. */
+    if (content !== null && !VITEST_IMPORT_PATTERN.test(content)) {
       originalContents.set(finalPath, content);
     }
   }
@@ -101,36 +117,61 @@ async function _verify(
   }
 
   const testPaths = Array.from(originalContents.keys());
-  const failedTestPaths = new Set<RelativePath>();
+  const failedTests = new Map<RelativePath, TestFailure[]>();
 
   for (const configPath of vitestConfigPaths) {
     const report = await _runVitest(configPath, options);
-    for (const failedTestResult of report.testResults
-      .filter((result) => result.status === 'failed')
-      .flatMap((result) =>
-        testPaths.filter((path) => result.name.endsWith(path)),
+
+    for (const result of report.testResults.filter(
+      ({ status }) => status === 'failed',
+    )) {
+      for (const path of testPaths.filter((path) =>
+        result.name.endsWith(path),
       )) {
-      failedTestPaths.add(failedTestResult);
+        failedTests.set(path, _parseFailures(result));
+      }
     }
   }
 
-  if (failedTestPaths.size === 0) {
+  if (failedTests.size === 0) {
     return;
   }
 
   return {
     rollback: ({ activityStep }) =>
-      _rollback({
-        ...options,
-        activityStep,
-        failedTestPaths: Array.from(failedTestPaths),
-      }),
+      _rollback({ ...options, activityStep, failedTests }),
   };
+}
+
+function _parseFailures(
+  result: JsonTestReport['testResults'][number],
+): TestFailure[] {
+  const testFailures = (result.assertionResults ?? [])
+    .filter(({ status }) => status === 'failed')
+    .slice(0, MAX_FAILURES_PER_FILE)
+    .map(({ fullName, failureMessages }) => ({
+      test: fullName,
+      message: _truncateMessage(failureMessages?.[0] ?? ''),
+    }));
+
+  return testFailures.length > 0
+    ? testFailures
+    : [{ test: null, message: _truncateMessage(result.message ?? '') }];
+}
+
+/** Agents do not need the frames of the test runner. */
+function _truncateMessage(message: string): string {
+  return message
+    .split('\n')
+    .filter((line) => !/^\s+at .*(?:node_modules|<anonymous>)/.test(line))
+    .slice(0, MAX_FAILURE_MESSAGE_LINES)
+    .join('\n')
+    .trim();
 }
 
 async function _runVitest(
   configPath: RelativePath,
-  { activityStep, commandRunner }: TransformOptions & VerifyOptions,
+  { activityStep, commandRunner, workspace }: TransformOptions & VerifyOptions,
 ): Promise<VitestJsonReport> {
   const command = [
     'npx',
@@ -150,7 +191,7 @@ async function _runVitest(
       cwd,
       ignoreExitCode: true,
     });
-    const report = JSON.parse(output) as VitestJsonReport;
+    const report = await _readVitestReport({ cwd, output, workspace });
     childStep.done();
     return report;
   } catch (error) {
@@ -159,17 +200,41 @@ async function _runVitest(
   }
 }
 
+async function _readVitestReport({
+  cwd,
+  output,
+  workspace,
+}: Pick<TransformOptions, 'workspace'> & {
+  cwd: RelativePath;
+  output: string;
+}): Promise<VitestJsonReport> {
+  /* Checking the message makes sure that we never read a stale report. */
+  if (!output.includes(VITEST_JSON_REPORT_MESSAGE)) {
+    return JSON.parse(output) as VitestJsonReport;
+  }
+
+  const reportPath = relativePath(join(cwd, VITEST_JSON_REPORT_PATH));
+  const report =
+    await workspace.tree.maybeReadJsonFile<VitestJsonReport>(reportPath);
+  if (report === null) {
+    throw new Error(`Vitest report not found at ${reportPath}`);
+  }
+  return report;
+}
+
 async function _rollback({
   activityStep,
-  failedTestPaths,
+  failedTests,
   originalContents,
   workspace,
 }: Pick<TransformOptions, 'workspace'> & {
   activityStep: ActivityStep;
-  failedTestPaths: readonly RelativePath[];
+  failedTests: ReadonlyMap<RelativePath, TestFailure[]>;
   originalContents: ReadonlyMap<RelativePath, string>;
-}): Promise<void> {
-  for (const failedTestPath of failedTestPaths) {
+}): Promise<RollbackResult> {
+  const rolledBackFiles: RolledBackFile[] = [];
+
+  for (const [failedTestPath, failures] of failedTests) {
     const jestPath = renameSpecToJestFile(failedTestPath);
     const originalContent = originalContents.get(failedTestPath);
 
@@ -177,15 +242,21 @@ async function _rollback({
       continue;
     }
 
+    rolledBackFiles.push({
+      path: jestPath,
+      attemptPath: failedTestPath,
+      attempt: (await workspace.tree.maybeReadFile(failedTestPath)) ?? '',
+      failures,
+    });
     await workspace.tree.write(jestPath, originalContent);
     workspace.delete(failedTestPath);
   }
 
   await workspace.tree.commit();
 
-  activityStep.done(`rolled back ${failedTestPaths.length} file(s)`);
+  activityStep.done(`rolled back ${failedTests.size} file(s)`);
+
+  return { rolledBackFiles };
 }
 
-export interface VitestJsonReport {
-  testResults: Array<{ name: string; status: 'failed' | 'passed' }>;
-}
+export type VitestJsonReport = JsonTestReport;

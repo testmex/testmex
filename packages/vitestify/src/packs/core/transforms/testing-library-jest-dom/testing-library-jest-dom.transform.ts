@@ -1,12 +1,13 @@
 import { defineFileTransform } from '../../../../core/domain/define-file-transform';
+import { langFromPath } from '../../../../infra/ast/ast-utils';
 import { SgEditor } from '../../../../infra/ast/sg-editor';
 import { findingTypes } from '../../identifiers';
 
 export const testingLibraryJestDomTransform = defineFileTransform({
   name: 'testing-library-jest-dom',
   findingType: findingTypes.testingLibraryJestDom,
-  apply: (content) => {
-    const editor = new SgEditor(content);
+  apply: (content, { path }) => {
+    const editor = new SgEditor(content, langFromPath(path));
 
     for (const imp of editor.root.findAll('import $SOURCE')) {
       const source = imp

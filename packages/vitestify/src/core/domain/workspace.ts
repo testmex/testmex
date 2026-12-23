@@ -1,4 +1,4 @@
-import type { HeuristicResult } from '../models/finding';
+import type { FindingType, HeuristicResult } from '../models/finding';
 import type { RelativePath } from '../models/relative-path';
 import {
   type FileInfo,
@@ -77,6 +77,12 @@ export class Workspace {
     this._state.applyHeuristicResults(result);
   }
 
+  addFindings(path: RelativePath, types: readonly FindingType[]): void {
+    this._state.applyHeuristicResults({
+      findings: types.map((type) => ({ filePath: path, type })),
+    });
+  }
+
   delete(path: RelativePath): void {
     this._tree.delete(path);
     this._state.delete(path);
@@ -105,6 +111,7 @@ export interface ReadonlyWorkspace
 export interface WritableWorkspace
   extends Pick<
     Workspace,
+    | 'addFindings'
     | 'commands'
     | 'files'
     | 'packageManager'

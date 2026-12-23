@@ -6,6 +6,8 @@ export interface ScanDirectoryOptions {
 }
 
 export interface FileSystem {
+  /** Epoch in milliseconds, or null if the file is not found. */
+  maybeGetModifiedTime(path: RelativePath): Promise<number | null>;
   maybeReadFile(path: RelativePath): Promise<string | null>;
   scanDirectory(options?: ScanDirectoryOptions): AsyncIterable<RelativePath>;
   writeFile(path: RelativePath, content: string): Promise<void>;

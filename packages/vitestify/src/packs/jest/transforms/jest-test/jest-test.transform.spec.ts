@@ -101,6 +101,98 @@ jest.mock('./foo');
       .toContain(`expect(vi.fn()).not.toHaveBeenCalled();`);
   });
 
+  it('rollback returns failures and what was attempted', async () => {
+    const { commandRunner, workspace } = await _setupVerifyWorkspace({
+      failingResult: {
+        assertionResults: [
+          {
+            fullName: 'fails',
+            status: 'failed',
+            failureMessages: [
+              `\
+AssertionError: expected "spy" to be called
+    at /my-workspace/apps/my-app/src/failing.spec.ts:1:1
+    at file:///my-workspace/node_modules/vitest/dist/runner.js:1:1
+    at new Promise (<anonymous>)`,
+            ],
+          },
+          { fullName: 'passes', status: 'passed', failureMessages: [] },
+        ],
+      },
+    });
+
+    const result = await jestTestTransform.apply({
+      workspace,
+      commandRunner,
+      progressStep: _createJestTestTransformStep(),
+    });
+    const verifyResult = await result?.verify({
+      activityStep: _createActivityStep('Verifying'),
+    });
+    const rollbackResult = await verifyResult?.rollback({
+      activityStep: _createActivityStep('Rolling back'),
+    });
+
+    expect(rollbackResult).toEqual({
+      rolledBackFiles: [
+        {
+          path: 'apps/my-app/src/failing.jest.cts',
+          attemptPath: 'apps/my-app/src/failing.spec.ts',
+          attempt: `\
+import { vi, expect } from 'vitest';
+expect(vi.fn()).toHaveBeenCalledWith(42);`,
+          failures: [
+            {
+              test: 'fails',
+              message: `\
+AssertionError: expected "spy" to be called
+    at /my-workspace/apps/my-app/src/failing.spec.ts:1:1`,
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('reads the report from a file as Vitest does not print it from v5', async () => {
+    const { commandRunner, workspace } = await _setupVerifyWorkspace({
+      reportOutput: 'file',
+    });
+
+    const result = await jestTestTransform.apply({
+      workspace,
+      commandRunner,
+      progressStep: _createJestTestTransformStep(),
+    });
+    const verifyResult = await result?.verify({
+      activityStep: _createActivityStep('Verifying'),
+    });
+
+    expect(verifyResult?.rollback).toBeDefined();
+  });
+
+  it('does not verify nor roll back tests that were already on Vitest', async () => {
+    const { commandRunner, workspace } = await _setupVerifyWorkspace({
+      failingContent: `import { expect } from 'vitest';`,
+      passingContent: `import { expect } from 'vitest';`,
+    });
+
+    const result = await jestTestTransform.apply({
+      workspace,
+      commandRunner,
+      progressStep: _createJestTestTransformStep(),
+    });
+
+    expect
+      .soft(
+        await result?.verify({
+          activityStep: _createActivityStep('Verifying'),
+        }),
+      )
+      .toBeUndefined();
+    expect.soft(commandRunner.executedCommands()).toEqual([]);
+  });
+
   it('records child transform steps with per-child file counts', async () => {
     const progressTracker = new ProgressTracker();
     const appName = 'my-app';
@@ -139,6 +231,7 @@ jest.mock('./foo');
       name: 'jest-test',
       childTransforms: [
         { name: 'jest-globals-import', transformedFileCount: 0 },
+        { name: 'jest-done', transformedFileCount: 0 },
         { name: 'jest-mock', transformedFileCount: 0 },
         { name: 'jest-set-mock', transformedFileCount: 0 },
         { name: 'jest-set-timeout', transformedFileCount: 0 },
@@ -153,7 +246,17 @@ jest.mock('./foo');
   });
 });
 
-async function _setupVerifyWorkspace() {
+async function _setupVerifyWorkspace({
+  failingContent = 'expect(jest.fn()).toHaveBeenCalledWith(42);',
+  failingResult = {},
+  passingContent = 'expect(jest.fn()).not.toHaveBeenCalled();',
+  reportOutput = 'stdout',
+}: {
+  failingContent?: string;
+  failingResult?: Partial<VitestJsonReport['testResults'][number]>;
+  passingContent?: string;
+  reportOutput?: 'file' | 'stdout';
+} = {}) {
   const appName = 'my-app';
   const commandRunner = new CommandRunnerFake();
   const failingJestPath = relativePath(`apps/${appName}/src/failing.jest.cts`);
@@ -161,8 +264,26 @@ async function _setupVerifyWorkspace() {
   const failingSpecPath = relativePath(`apps/${appName}/src/failing.spec.ts`);
   const passingSpecPath = relativePath(`apps/${appName}/src/passing.spec.ts`);
 
+  const report = JSON.stringify({
+    testResults: [
+      {
+        name: `/my-workspace/${failingSpecPath}`,
+        status: 'failed',
+        ...failingResult,
+      },
+      { name: `/my-workspace/${passingSpecPath}`, status: 'passed' },
+    ],
+  } satisfies VitestJsonReport);
+
   const workspace = createTestingWorkspace(
     WorkspaceMother.withApp(appName)
+      .withFile(
+        WorkspaceFileMother.file({
+          appName,
+          content: reportOutput === 'file' ? report : 'stale report',
+          fileName: '.vitest/json/output.json',
+        }).build(),
+      )
       .withFile(
         WorkspaceFileMother.file({
           appName,
@@ -174,14 +295,14 @@ async function _setupVerifyWorkspace() {
       .withFile(
         WorkspaceFileMother.testFile({
           appName,
-          content: `expect(jest.fn()).toHaveBeenCalledWith(42);`,
+          content: failingContent,
           fileName: 'src/failing.jest.cts',
         }).build(),
       )
       .withFile(
         WorkspaceFileMother.testFile({
           appName,
-          content: 'expect(jest.fn()).not.toHaveBeenCalled();',
+          content: passingContent,
           fileName: 'src/passing.jest.cts',
         }).build(),
       ),
@@ -209,12 +330,10 @@ async function _setupVerifyWorkspace() {
         'vitest.config.mts',
       ],
       cwd: relativePath('apps/my-app'),
-      output: JSON.stringify({
-        testResults: [
-          { name: `/my-workspace/${failingSpecPath}`, status: 'failed' },
-          { name: `/my-workspace/${passingSpecPath}`, status: 'passed' },
-        ],
-      } satisfies VitestJsonReport),
+      output:
+        reportOutput === 'file'
+          ? 'JSON report written to /my-workspace/apps/my-app/.vitest/json/output.json'
+          : report,
     },
   ]);
 

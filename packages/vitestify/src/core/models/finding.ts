@@ -10,5 +10,14 @@ declare const __findingTypeBrand: unique symbol;
 
 // TIDUP: move to heuristic.ts
 export interface HeuristicResult {
-  findings: Array<{ type: FindingType; filePath: RelativePath }>;
+  findings: Finding[];
+}
+
+export interface Finding {
+  type: FindingType;
+  filePath: RelativePath;
+  /** 1-based line. Only set by heuristics that locate their findings. */
+  line?: number;
+  /** What was found, in a few words. */
+  message?: string;
 }

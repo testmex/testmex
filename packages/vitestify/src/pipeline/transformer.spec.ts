@@ -318,6 +318,71 @@ describe(Transformer, () => {
     ]);
   });
 
+  it('stops at the first command failure when asked to', async () => {
+    const commandRunner = new CommandRunnerFake();
+    commandRunner.configure([
+      {
+        command: ['npm', 'install', 'vitest'],
+        error: new Error('install failed'),
+      },
+    ]);
+    const nextTransform = vi.fn<Transform['apply']>();
+    const { transform } = setUpTransformer({
+      commandRunner,
+      stopOnCommandFailure: true,
+      transforms: [
+        defineTransform({
+          name: 'install-deps',
+          apply: async ({ workspace }) => {
+            workspace.commands.add(['npm', 'install', 'vitest']);
+          },
+        }),
+        defineTransform({ name: 'next', apply: nextTransform }),
+      ],
+    });
+
+    await expect
+      .soft(transform())
+      .rejects.toThrow('Make `npm install vitest` work');
+    expect.soft(nextTransform).not.toHaveBeenCalled();
+  });
+
+  it('fails the verification step and continues when it throws', async () => {
+    const nextTransform = vi.fn<Transform['apply']>();
+    const { progressTracker, transform } = setUpTransformer({
+      transforms: [
+        defineTransform({
+          name: 'jest-test',
+          apply: async ({ workspace }) => {
+            await workspace.tree.write(relativePath('a.ts'), '');
+            return {
+              verify: async () => {
+                throw new Error('Vitest report not found');
+              },
+            };
+          },
+        }),
+        defineTransform({ name: 'next', apply: nextTransform }),
+      ],
+    });
+
+    await transform();
+
+    expect.soft(nextTransform).toHaveBeenCalledOnce();
+    expect
+      .soft(
+        progressTracker
+          .snapshot()
+          .phases[0]?.steps.find(
+            (step) => step.kind === 'activity' && step.status === 'failed',
+          ),
+      )
+      .toMatchObject({
+        message: 'Verifying',
+        statusMessage: 'could not verify: Vitest report not found',
+      });
+  });
+
   it('reports queued commands as substeps during final flush', async () => {
     const commandRunner = new CommandRunnerFake();
     commandRunner.configure([
@@ -515,10 +580,12 @@ describe(Transformer, () => {
 function setUpTransformer({
   commandRunner = new CommandRunnerFake(),
   progressTracker = new ProgressTracker(),
+  stopOnCommandFailure,
   transforms,
 }: {
   commandRunner?: CommandRunner;
   progressTracker?: ProgressTracker;
+  stopOnCommandFailure?: boolean;
   transforms: Transform[];
 }) {
   const fileSystem = new FileSystemFake();
@@ -530,6 +597,7 @@ function setUpTransformer({
     commandRunner,
     transforms,
     progressTracker,
+    stopOnCommandFailure,
   });
 
   return {

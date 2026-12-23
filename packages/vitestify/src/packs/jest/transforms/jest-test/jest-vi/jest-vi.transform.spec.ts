@@ -203,10 +203,22 @@ vi.advanceTimersByTime(1000);`,
       `vi.runOnlyPendingTimers();`,
     );
   });
+
+  it('rewrites `jest.fn` in JSX attributes', async () => {
+    expect(
+      await transformTestFile(`render(<Recipe onCook={jest.fn()} />);`, {
+        filePath: 'src/recipe.spec.tsx',
+      }),
+    ).toContain(`render(<Recipe onCook={vi.fn()} />);`);
+  });
 });
 
-function transformTestFile(content: string) {
+function transformTestFile(
+  content: string,
+  { filePath }: { filePath?: string } = {},
+) {
   return runTransformTestFile(content, {
+    filePath,
     heuristics: [jestSymbolHeuristic],
     transforms: [jestViTransform],
   });

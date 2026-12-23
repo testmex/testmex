@@ -6,6 +6,7 @@ import {
   WorkspaceMother,
 } from '../../../../core/models/workspace.mother';
 import { runTransform } from '../../../../testing/run-transform';
+import { findingTypes as jestFindingTypes } from '../../../jest/identifiers';
 import { fileTags } from '../../identifiers';
 import { setupFilesTransform } from './setup-files.transform';
 
@@ -46,7 +47,7 @@ describe('setup-files', () => {
   it('removes jest-preset-angular imports and their usages', async () => {
     const appName = 'my-app';
     const setupContent = `import { setupZonelessTestEnv } from 'jest-preset-angular/setup-env/zoneless';
-import '@testing-library/jest-dom';
+import { TextEncoder } from 'node:util';
 
 setupZonelessTestEnv({
   errorOnUnknownElements: true,
@@ -74,7 +75,56 @@ setupZonelessTestEnv({
       relativePath(`apps/my-app/vitest-test.setup.ts`),
     );
 
-    expect(content?.trim()).toBe(`import '@testing-library/jest-dom';`);
+    expect(content?.trim()).toBe(`import { TextEncoder } from 'node:util';`);
+  });
+
+  /* It requires a global `expect`. The Vitest config loads
+   * `@testing-library/jest-dom/vitest` instead. */
+  it('removes @testing-library/jest-dom from the clone', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app').withFile(
+        WorkspaceFileMother.file({
+          appName: 'my-app',
+          content: `import '@testing-library/jest-dom';
+import './polyfills';
+`,
+          fileName: 'test.setup.ts',
+          tags: [fileTags.jestSetup],
+        }).build(),
+      ),
+    );
+
+    await runTransform({ workspace, transforms: [setupFilesTransform] });
+
+    const content = await workspace.tree.maybeReadFile(
+      relativePath('apps/my-app/vitest-test.setup.ts'),
+    );
+    expect(content?.trim()).toBe(`import './polyfills';`);
+  });
+
+  it('gives the findings of the setup file to its clone', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app').withFile(
+        WorkspaceFileMother.file({
+          appName: 'my-app',
+          content: `expect.extend({});`,
+          fileName: 'test.setup.ts',
+          tags: [fileTags.jestSetup],
+        }).build(),
+      ),
+    );
+    workspace.addFindings(relativePath('apps/my-app/test.setup.ts'), [
+      jestFindingTypes.vitestImportsNeeded,
+    ]);
+
+    await runTransform({ workspace, transforms: [setupFilesTransform] });
+
+    expect(workspace.files).toContainEqual(
+      expect.objectContaining({
+        path: 'apps/my-app/vitest-test.setup.ts',
+        findings: [jestFindingTypes.vitestImportsNeeded],
+      }),
+    );
   });
 
   it('does not overwrite existing vitest- prefixed clone', async () => {

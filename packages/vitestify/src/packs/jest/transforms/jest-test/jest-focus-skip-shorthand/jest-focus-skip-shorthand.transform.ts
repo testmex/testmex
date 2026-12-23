@@ -1,4 +1,5 @@
 import { defineFileTransform } from '../../../../../core/domain/define-file-transform';
+import { langFromPath } from '../../../../../infra/ast/ast-utils';
 import { SgEditor } from '../../../../../infra/ast/sg-editor';
 import { findingTypes } from '../../../identifiers';
 import { isTransformable } from '../../../jest-core';
@@ -7,8 +8,8 @@ export const jestFocusSkipShorthandTransform = defineFileTransform({
   name: 'jest-focus-skip-shorthand',
   fileTags: (tags) => isTransformable(tags),
   findingType: findingTypes.jestFocusSkipShorthand,
-  apply: (content) => {
-    const editor = new SgEditor(content);
+  apply: (content, { path }) => {
+    const editor = new SgEditor(content, langFromPath(path));
 
     for (const node of [
       ...editor.root.findAll('fit($$$ARGS)'),

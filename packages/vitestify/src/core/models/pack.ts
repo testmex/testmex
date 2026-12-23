@@ -1,3 +1,4 @@
+import type { AgentTransform } from './agent-transform';
 import { Enricher } from './enricher';
 import { Heuristic } from './heuristic';
 import { Transform } from './transform';
@@ -7,6 +8,8 @@ export interface Pack {
   enrichers: Enricher[];
   heuristics: Heuristic[];
   transforms: Transform[];
+  /** Applied by an agent, in this order, after all `transforms`. */
+  agentTransforms: AgentTransform[];
 }
 
 export interface DefinePackArgs {
@@ -14,6 +17,7 @@ export interface DefinePackArgs {
   enrichers?: Enricher[];
   heuristics?: Heuristic[];
   transforms?: Transform[];
+  agentTransforms?: AgentTransform[];
 }
 
 export function definePack(args: DefinePackArgs): Pack {
@@ -22,5 +26,6 @@ export function definePack(args: DefinePackArgs): Pack {
     enrichers: args.enrichers ?? [],
     heuristics: args.heuristics ?? [],
     transforms: args.transforms ?? [],
+    agentTransforms: args.agentTransforms ?? [],
   };
 }

@@ -12,6 +12,10 @@ export class FileSystemCached implements FileSystem {
     this._inner = inner;
   }
 
+  async maybeGetModifiedTime(path: RelativePath): Promise<number | null> {
+    return this._inner.maybeGetModifiedTime(path);
+  }
+
   async maybeReadFile(path: RelativePath): Promise<string | null> {
     const cached = this._cache.get(path);
     if (cached !== undefined) {

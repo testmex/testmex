@@ -11,6 +11,7 @@ import {
 } from '../../../../core/models/relative-path';
 import { defineTransform } from '../../../../core/models/transform';
 import { SgEditor } from '../../../../infra/ast/sg-editor';
+import { definesJestProjects } from '../../../jest/jest-ast-utils';
 import { getAngularJestBuilderProjectRoots } from '../../angular-json';
 import { fileTags, findingTypes } from '../../identifiers';
 import { vitestSetupFilePath } from '../../utils';
@@ -76,7 +77,8 @@ export const vitestConfigTransform = defineTransform({
       });
     }
 
-    if (devDependencies.size > 0) {
+    /* Nothing to install when re-running on a workspace that is configured. */
+    if (transformedCount > 0) {
       commands.add([workspace.packageManager, 'add', '-D', ...devDependencies]);
     }
 
@@ -181,26 +183,7 @@ async function _generateVitestConfig({
   return transformedCount;
 }
 
-/**
- * Returns whether a jest config file is a workspace-level aggregator that lists
- * child projects instead of defining test settings for a single project.
- *
- * Nx and similar setups keep a root `jest.config.ts` that only exports
- * `projects`. Those files should not get a generated `vitest.config.mts`.
- *
- * @example
- * ```ts
- * // jest.config.ts — workspace aggregator, returns true
- * export default async (): Promise<Config> => ({
- *   projects: await getJestProjectsAsync(),
- * });
- *
- * // apps/my-app/jest.config.ts — project config, returns false
- * export default {
- *   setupFilesAfterEnv: ['./jest.setup.ts'],
- * };
- * ```
- */
+/** Aggregators should not get a generated `vitest.config.mts`. */
 async function _definesJestProjects(
   context: VitestConfigTransformContext,
 ): Promise<boolean> {
@@ -215,13 +198,7 @@ async function _definesJestProjects(
     return false;
   }
 
-  const editor = new SgEditor(jestConfigContent);
-  const config = editor.root.find('export default $CONFIG')?.getMatch('CONFIG');
-  return (
-    config
-      ?.findAll({ rule: { kind: 'pair' } })
-      .find((node) => node.child(0)?.text() === 'projects') != null
-  );
+  return definesJestProjects(jestConfigContent);
 }
 
 async function _hasVitestConfig(

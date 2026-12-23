@@ -1,4 +1,4 @@
-import { SgNode } from '@ast-grep/napi';
+import { Lang, SgNode } from '@ast-grep/napi';
 import { Kinds, TypesMap } from '@ast-grep/napi/types/staticTypes';
 import { SgEditor } from './sg-editor';
 
@@ -98,6 +98,16 @@ export function objectNodeToRecord(
   }
 
   return config;
+}
+
+/** JSX does not parse with the TypeScript grammar, and `<T>value` casts do not parse with the TSX one. */
+export function langFromPath(path: string): Lang {
+  return path.endsWith('x') ? Lang.Tsx : Lang.TypeScript;
+}
+
+/** 1-based line of the first character of the node. */
+export function lineOf(node: SgNode): number {
+  return node.range().start.line + 1;
 }
 
 export function findEnclosingCallable(node: SgNode): SgNode | null {

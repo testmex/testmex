@@ -2,6 +2,7 @@ import {
   mkdir,
   readFile,
   rm,
+  stat,
   writeFile as writeFileFs,
 } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
@@ -19,6 +20,21 @@ export class FileSystemImpl implements FileSystem {
 
   constructor(args: { workspaceRoot: string }) {
     this._workspaceRoot = args.workspaceRoot;
+  }
+
+  async maybeGetModifiedTime(path: RelativePath): Promise<number | null> {
+    try {
+      const stats = await stat(
+        join(this._workspaceRoot, this._fromPosixPath(path)),
+      );
+      return stats.mtimeMs;
+    } catch (error) {
+      if (this._isEnoent(error)) {
+        return null;
+      }
+
+      throw error;
+    }
   }
 
   /**

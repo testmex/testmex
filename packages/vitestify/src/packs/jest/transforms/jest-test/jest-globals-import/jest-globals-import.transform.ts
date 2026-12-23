@@ -1,4 +1,5 @@
 import { defineFileTransform } from '../../../../../core/domain/define-file-transform';
+import { langFromPath } from '../../../../../infra/ast/ast-utils';
 import { SgEditor } from '../../../../../infra/ast/sg-editor';
 import { findingTypes } from '../../../identifiers';
 import { isTransformable } from '../../../jest-core';
@@ -7,8 +8,8 @@ export const jestGlobalsImportTransform = defineFileTransform({
   name: 'jest-globals-import',
   fileTags: (tags) => isTransformable(tags),
   findingType: findingTypes.jestSymbol,
-  apply: (content) => {
-    const editor = new SgEditor(content);
+  apply: (content, { path }) => {
+    const editor = new SgEditor(content, langFromPath(path));
     const imports = editor.root
       .findAll('import { $$$NAMES } from $SOURCE')
       .filter(
