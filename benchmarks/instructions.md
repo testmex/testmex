@@ -25,7 +25,7 @@ export default defineConfig({
 });
 ```
 
-   With Angular, add `angular({ jit: false })` from `@analogjs/vite-plugin-angular` to the plugins, and replace the setup of `jest-preset-angular` with a setup file:
+With Angular, add `angular({ jit: false })` from `@analogjs/vite-plugin-angular` to the plugins, and replace the setup of `jest-preset-angular` with a setup file:
 
 ```ts
 import '@angular/compiler';
