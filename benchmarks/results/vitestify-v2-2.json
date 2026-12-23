@@ -1,0 +1,62 @@
+{
+  "arm": "vitestify",
+  "agent": {
+    "outcome": "success",
+    "minutes": 4.4,
+    "costUsd": 1.29,
+    "turns": 27,
+    "toolCalls": {
+      "Bash": 48,
+      "Agent": 3,
+      "ToolSearch": 1,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 49743,
+      "thinking": 16612,
+      "input": 102,
+      "cacheWrite": 206473,
+      "cacheRead": 1957388,
+      "total": 2213706,
+      "requests": 51,
+      "peakContext": 79239
+    },
+    "permissionDenials": 0,
+    "summary": "The migration is finished and verified; I just confirmed that `jsdom` is left in `node_modules` only because the migration tool depends on it. All 47 test files now run on Vitest, with 217 tests before and after: 215 pass, plus the 1 skip and 1 todo. `vitestify --check` passes, every project passes `npx vitest run --config vitest.config.mts`, and `tsc` is clean on each. Nothing is committed.\n\n**What changed**\n- **Frontend:** the three `libs/frontend` projects run in headless Chromium with `vitest-browser-react` and locators.\n- **Removed:** the Jest and Testing Library configs, setup files and direct dependencies, including `jsdom`.\n- **Root:** `npm test` now runs `vitest run` through a new root `vitest.config.mts`, and each project config got a unique `name` for that.\n- **Code under test:** not edited.\n\n**Where a frontend test doesn't use retrying assertions or browser actions**\n- **Fake timers:** in `toaster.spec.tsx` and `signature-status.spec.tsx`, the timing assertions don't retry, because retrying would advance the fake clock. The toaster test also clicks with `element.click()` inside `act`.\n- **Drag and drop:** `file-drop.spec.tsx` still dispatches drag events, since files can't be dragged in from outside the page.\n\nEach of these has a `vitestify-ignore` comment giving the reason.\n\n**Test adjustments to review**\n- **Popin, Escape test:** it clicks the dialog text first, so that Enter doesn't press the focused close button.\n- **Operation list loader:** the fake fetch now resolves only after the loader has been checked.\n- **Closed operation:** its disabled button is clicked with `force: true`.\n- **Wizard, \"creates the operation once\":** it now waits for `onCreated` instead of using `act`.\n- **FileDrop:** I added a file-name check, because `File` objects all compare as equal in a browser.\n- **Snapshots:** Vitest names entries differently. I checked that the values match the Jest ones, then removed the old entries. The inline error snapshot in `csv.spec.ts` changed format but has the same message.\n\n`@testmex/vitestify` is still in `package.json`. You can remove it once you've reviewed the changes, which should also drop `jsdom` from the install."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 200, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"married\"}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"price\": 50, \"status\": \"single\"}"
+      ],
+      "unexpected": [
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"married\",\"price\":200}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"married\",\"price\":50}",
+        "libs/crossplatform/legals/core/src/conditions > conditions evaluate combines conditions for {\"status\":\"single\",\"price\":50}"
+      ],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": [
+        "libs/frontend/signatures/feature/src/reading-tracker.tsx: entry.isIntersecting → true"
+      ]
+    }
+  }
+}
