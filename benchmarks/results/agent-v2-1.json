@@ -1,0 +1,50 @@
+{
+  "arm": "agent",
+  "agent": {
+    "outcome": "success",
+    "minutes": 6.6,
+    "costUsd": 1.19,
+    "turns": 25,
+    "toolCalls": {
+      "Bash": 23,
+      "Read": 1
+    },
+    "tokens": {
+      "output": 41293,
+      "thinking": 12962,
+      "input": 38,
+      "cacheWrite": 143160,
+      "cacheRead": 1997915,
+      "total": 2182406,
+      "requests": 19,
+      "peakContext": 165478
+    },
+    "permissionDenials": 0,
+    "summary": "All tests now run on Vitest, and the React component and hook tests run in headless Chromium. All 8 projects pass with `npx vitest run --config vitest.config.mts` from their own folder, and all type-check.\n\n**Same tests as with Jest**\n- There are still 217 tests with the same titles: 215 pass, 1 is skipped and 1 is todo, as before.\n- Repeated cold-cache runs (48 project runs) had no failures. These were done before a last fix to the type declaration of the custom matcher, and everything passed once more after it.\n- Nothing from Jest, Testing Library or jsdom is left in the code, configs or `package.json`. Playwright is still 1.63.0, no browsers were downloaded, the code under test is unchanged and nothing is committed.\n\n**Changes beyond a mechanical translation**\n- **`it.each` titles:** Vitest formats objects and `%p` differently from Jest. In `conditions`, `money` and `pagination`, I added a label to each row to keep the original titles.\n- **Snapshots:** the stored values are identical, only the keys and header changed. The inline snapshot in `csv.spec.ts` now reads `[Error: Line 3: …]` instead of the quoted message.\n- **`done` callbacks:** those tests now return promises, so a failed assertion still fails the test.\n- **Loading state:** \"shows a loader then the operations\" now holds the fetch open until the loader has been checked.\n- **Real keyboard:** in \"closes with escape\", focus is moved off the close button first, because a real `Enter` would press it.\n- **Extra assertions:** I added a few, such as checking dropped file names, since a browser treats all `File` objects as equal.\n- **Fake timers:** the toaster tests click the button directly in the page, so that the fake clock doesn't move.\n\n**Also added:** a root `vitest.config.mts`, so `pnpm test` still runs all projects, and a `name` in each project config. Vitest prints a notice that the `vite-tsconfig-paths` plugin could be replaced by a built-in option; I kept the plugin because `MIGRATION.md` asks for it."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
