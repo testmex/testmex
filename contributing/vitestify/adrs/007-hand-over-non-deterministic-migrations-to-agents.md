@@ -14,8 +14,9 @@
 - Vitestify never calls a model. `--report` migrates what is deterministic, then writes a **handoff** in `.vitestify`: per project, the files, the lines, the recipe, and the failed attempt of rolled back tests.
 - `defineAgentTransform` is a **heuristic and a recipe**, without any rewrite. The same heuristic is the scope of the work and its done-check.
 - `--check` compares the workspace to a **baseline** recorded with Jest before the migration: tests come from the JSON reports of the runners, assertion counts come from the AST.
-- The **agent runs the tests**. `--check` only reads the reports, and refuses those that are older than the files.
+- The **agent runs the tests** of the projects it changed. Vitestify runs the others. `--check` only reads the reports, and refuses those that are older than the files.
 - Agent transforms are **opt-in per group** (`--with browser-mode`).
+- `--cleanup` removes Jest, only once `--check` passes.
 - `--report` **stops when dependencies can't be installed**, before migrating tests that it could not verify. `vitestify` without option still continues.
 
 ## Consequences

@@ -49,6 +49,8 @@ The check exits with an error as long as something is off:
 - **tests that make fewer assertions** than before
 - **failing tests**, or a test report that is missing or older than the files
 
+Vitestify already ran the tests of the projects that do not need an agent.
+
 When a finding is legitimate, the agent can keep it with a reason, that the check shows you:
 
 ```ts
@@ -60,3 +62,13 @@ When a finding is legitimate, the agent can keep it with a reason, that the chec
 It counts assertions but does not compare them: replacing `toBe('a')` with `toBeTruthy()` is not detected. It does not detect changes in the code under test, nor unhandled errors, as Vitest only shows them in its output and exit code. Review the diff.
 
 :::
+
+## 3. Clean up
+
+Once the check passes:
+
+```sh
+npx @testmex/vitestify --cleanup
+```
+
+This deletes Jest configs, presets, and setup files, and uninstalls what only Jest was using (`jest`, `@types/jest`, `@testing-library/*`, `jsdom`...) if nothing imports it anymore. Then, it lists the lines that still mention them, such as scripts and `tsconfig.json` files. It does nothing as long as the check finds issues.
