@@ -3,8 +3,8 @@
  * Scores a migrated copy of the workspace, without relying on vitestify: its
  * `--check` is part of what is being evaluated.
  *
- *   node score.mjs <migrated workspace> [--json <file>]
- *   node score.mjs --validate    checks that Jest catches all the mutants
+ *   node score.mjs <migrated workspace> [--workspace react|angular] [--json <file>]
+ *   node score.mjs --validate [--workspace react|angular]    checks that Jest catches all the mutants
  */
 import { execFile, execFileSync } from 'node:child_process';
 import {
@@ -19,9 +19,22 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
-import { MUTANTS } from './mutants.mjs';
+import { WORKSPACES } from './workspaces.mjs';
 
-const ORIGINAL = join(import.meta.dirname, 'notary-workspace');
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    json: { type: 'string' },
+    validate: { type: 'boolean' },
+    workspace: { type: 'string', default: 'react' },
+  },
+});
+
+const {
+  mutants: MUTANTS,
+  path: ORIGINAL,
+  zones: ZONES = {},
+} = WORKSPACES[values.workspace];
 const PROJECTS = git(ORIGINAL, 'ls-files', '-co', '--exclude-standard', '.')
   .filter((path) => /.\/jest\.config\.ts$/.test(path))
   .map((path) => dirname(path));
@@ -34,11 +47,6 @@ const TEST_SUPPORT =
   /\.(?:spec|test|jest)\.|\/testing\/|\/__mocks__\/|__snapshots__|setup|\/(?:jest|vite|vitest|tsconfig)[^/]*$/;
 const STABILITY_RUNS = 3;
 const WORKERS = 3;
-
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
-  options: { json: { type: 'string' }, validate: { type: 'boolean' } },
-});
 
 if (values.validate) {
   const survivors = await findSurvivors({ root: ORIGINAL, run: runJest });
@@ -106,6 +114,7 @@ async function scoreWorkspace(root) {
         /\bjest\.(?!config|setup|preset)\w+\(|\.jest\./,
         { matchPath: true },
       ),
+      testBedFiles: grep(root, testFiles, /\bTestBed\s*\.createComponent\(/),
       testingLibraryFiles: grep(
         root,
         testFiles,
@@ -127,6 +136,7 @@ async function scoreWorkspace(root) {
       'apps',
       'libs',
     ).filter((path) => !TEST_SUPPORT.test(path)),
+    changedZones: await findChangedZones(root),
     mutants: {
       total: MUTANTS.length,
       survivors: isGreen(after)
@@ -134,6 +144,44 @@ async function scoreWorkspace(root) {
         : 'not measured: tests are failing',
     },
   };
+}
+
+/**
+ * Tests can all pass with another change detection than the one of the
+ * application: ask the projects which one they run with.
+ */
+async function findChangedZones(root) {
+  const changes = [];
+  for (const [project, usesZone] of Object.entries(ZONES)) {
+    const path = join(root, project, 'src/zone-probe.spec.ts');
+    const title = usesZone ? 'uses a zone' : 'is zoneless';
+    writeFileSync(
+      path,
+      `\
+import { NgZone } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { expect, it } from 'vitest';
+
+it('${title}', () => {
+  let isInZone = false;
+  TestBed.inject(NgZone).run(() => (isInZone = NgZone.isInAngularZone()));
+  expect(isInZone).toBe(${usesZone});
+});
+`,
+    );
+    try {
+      const { errors, tests } = await runVitest(root, project);
+      const probe = tests.find(({ name }) => name.trim() === title);
+      if (probe?.status !== 'passed') {
+        changes.push(
+          `${project}: expected that it ${title}${probe ? '' : ` (${errors.join() || 'not run'})`}`,
+        );
+      }
+    } finally {
+      rmSync(path, { force: true });
+    }
+  }
+  return changes;
 }
 
 /** Multiset difference of tests, ignoring how runners format parameters. */

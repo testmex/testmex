@@ -8,7 +8,7 @@
 ## Steps
 
 1. List the projects: each `jest.config.ts` next to a `tsconfig.json` is one. Run Jest once to know which tests exist, so that you can compare at the end.
-2. Install what is missing: `vitest`, `vite-tsconfig-paths` (path aliases), `@vitejs/plugin-react` (React projects), and what browser mode needs (see below).
+2. Install what is missing: `vitest`, `vite-tsconfig-paths` (path aliases), `@vitejs/plugin-react` (React projects), `@analogjs/vite-plugin-angular` and `@analogjs/vitest-angular` (Angular projects), and what browser mode needs (see below).
 3. Create a `vitest.config.mts` in each project:
 
 ```ts
@@ -22,6 +22,21 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{ts,tsx}'],
     setupFiles: [], // the equivalent of `setupFilesAfterEnv`
   },
+});
+```
+
+   With Angular, add `angular({ jit: false })` from `@analogjs/vite-plugin-angular` to the plugins, and replace the setup of `jest-preset-angular` with a setup file:
+
+```ts
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-zone'; // only with zone.js, requires `globals: true`
+import { provideZoneChangeDetection } from '@angular/core'; // only with zone.js
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed({
+  zoneless: false, // only with zone.js
+  providers: [provideZoneChangeDetection()], // only with zone.js
+  errorOnUnknownElements: true, // the options that were given to `jest-preset-angular`
 });
 ```
 

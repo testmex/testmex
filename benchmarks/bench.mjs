@@ -2,7 +2,7 @@
 /**
  * Lets an agent migrate a copy of the workspace, then scores the result.
  *
- *   node bench.mjs --arm bare|agent|vitestify --name <run name> [--model sonnet]
+ *   node bench.mjs --arm bare|agent|vitestify --name <run name> [--workspace react|angular] [--model sonnet]
  *
  * Both arms get the same goal, model, permissions, and knowledge: the "agent"
  * arm reads the recipes of vitestify from an instructions file. What differs is
@@ -21,8 +21,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { measureTokens } from './measure-tokens.mjs';
+import { WORKSPACES } from './workspaces.mjs';
 
-const WORKSPACE = join(import.meta.dirname, 'notary-workspace');
 const VITESTIFY = join(import.meta.dirname, '../packages/vitestify');
 const RESULTS = join(import.meta.dirname, 'results');
 const RECIPES = [
@@ -33,10 +33,22 @@ const RECIPES = [
   ]),
 ];
 
+const { values } = parseArgs({
+  options: {
+    arm: { type: 'string' },
+    'max-budget-usd': { type: 'string', default: '30' },
+    model: { type: 'string', default: 'sonnet' },
+    name: { type: 'string' },
+    'prepare-only': { type: 'boolean' },
+    workspace: { type: 'string', default: 'react' },
+  },
+});
+const workspace = WORKSPACES[values.workspace];
+
 const GOAL = `\
 Migrate all the tests of this workspace from Jest to Vitest.
 
-- Tests of React components and hooks (all the projects in libs/frontend) must run in Vitest browser mode (Chromium with Playwright, headless), using vitest-browser-react, locators, browser actions, and assertions that retry. Nothing should be left from Testing Library nor from jsdom.
+- ${workspace.componentsGoal}
 - Each project has its own vitest.config.mts, and its tests pass when running \`npx vitest run --config vitest.config.mts\` from the project.
 - Keep the same tests, with the same titles, and do not weaken them. Do not edit the code under test.
 - Playwright and Chromium are already installed: do not upgrade playwright, and do not download browsers.
@@ -62,19 +74,10 @@ const ARMS = {
   },
 };
 
-const { values } = parseArgs({
-  options: {
-    arm: { type: 'string' },
-    'max-budget-usd': { type: 'string', default: '30' },
-    model: { type: 'string', default: 'sonnet' },
-    name: { type: 'string' },
-    'prepare-only': { type: 'boolean' },
-  },
-});
 const arm = ARMS[values.arm];
-if (arm === undefined || values.name === undefined) {
+if (arm === undefined || values.name === undefined || workspace === undefined) {
   throw new Error(
-    `Usage: bench.mjs --arm ${Object.keys(ARMS).join('|')} --name <run name>`,
+    `Usage: bench.mjs --arm ${Object.keys(ARMS).join('|')} --name <run name> [--workspace ${Object.keys(WORKSPACES).join('|')}]`,
   );
 }
 
@@ -90,10 +93,19 @@ mkdirSync(RESULTS, { recursive: true });
 const agent = await runAgent({ prompt: arm.prompt, root });
 console.log(JSON.stringify(agent, null, 2));
 const scorePath = join(root, '../score.json');
-run(import.meta.dirname, 'node', 'score.mjs', root, '--json', scorePath);
+run(
+  import.meta.dirname,
+  'node',
+  'score.mjs',
+  root,
+  '--workspace',
+  values.workspace,
+  '--json',
+  scorePath,
+);
 writeFileSync(
   join(RESULTS, `${values.name}.json`),
-  `${JSON.stringify({ arm: values.arm, agent, score: JSON.parse(readFileSync(scorePath, 'utf8')) }, null, 2)}\n`,
+  `${JSON.stringify({ arm: values.arm, workspace: values.workspace, agent, score: JSON.parse(readFileSync(scorePath, 'utf8')) }, null, 2)}\n`,
 );
 
 function prepareWorkspace(root) {
@@ -101,7 +113,7 @@ function prepareWorkspace(root) {
   const archive = execFileSync(
     'tar',
     ['--exclude=node_modules', '--exclude=README.md', '-cf', '-', '.'],
-    { cwd: WORKSPACE, maxBuffer: 1e8 },
+    { cwd: workspace.path, maxBuffer: 1e8 },
   );
   execFileSync('tar', ['-xf', '-'], { cwd: root, input: archive });
   run(root, 'pnpm', 'install', '--frozen-lockfile');

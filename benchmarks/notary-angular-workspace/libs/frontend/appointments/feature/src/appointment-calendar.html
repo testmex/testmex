@@ -1,0 +1,14 @@
+<section [attr.aria-label]="label()">
+  <button (click)="move(-1)">Mois précédent</button>
+  <h2>{{ label() }}</h2>
+  <button (click)="move(1)">Mois suivant</button>
+  <table>
+    @for (week of weeks(); track $index) {
+    <tr>
+      @for (day of week; track $index) {
+      <td [class.busy]="day !== null && busyDays().has(day)">{{ day }}</td>
+      }
+    </tr>
+    }
+  </table>
+</section>
