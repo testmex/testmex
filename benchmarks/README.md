@@ -12,12 +12,16 @@ All arms get the same goal: all tests on Vitest, component tests in browser mode
 | `agent`     | `MIGRATION.md`: [instructions](./instructions.md) and all the recipes of vitestify  |
 | `vitestify` | `vitestify --report --with browser-mode`, then the handoff that vitestify generated |
 
-The workspace (`notary-workspace`) has 8 projects, 47 test files, and 217 tests: NestJS, DOM, React components and hooks, snapshots, fake timers, module mocks, `it.each`, `done` callbacks… Do not format nor fix it: it is a fixture, and mutants match its exact text.
+There are two workspaces. Do not format nor fix them: they are fixtures, and mutants match their exact text.
+
+- `react` (`notary-workspace`): 8 projects, 47 test files, and 217 tests: NestJS, DOM, React components and hooks, snapshots, fake timers, module mocks, `it.each`, `done` callbacks…
+- `angular` (`notary-angular-workspace`): 3 projects, 24 test files, and 112 tests: zone.js and zoneless, `OnPush` and `Eager`, `fakeAsync`, HTTP, router, forms, directives, snapshots… One component has a real change detection bug, which its test hides.
 
 ## Run
 
 ```sh
 node bench.mjs --arm vitestify --name vitestify-1
+node bench.mjs --arm vitestify --name angular-vitestify-1 --workspace angular
 node compare.mjs
 ```
 
@@ -25,9 +29,11 @@ Each run happens in a new copy of the workspace in the temporary directory. The 
 
 ## Score
 
-`score.mjs` does not rely on vitestify, as its `--check` is part of what is evaluated. It compares titles and statuses to a run of Jest on the original workspace, runs tests 3 times to find flaky ones, looks for leftovers and lost assertions, and injects 58 bugs in the code under test. Jest catches all of them (`node score.mjs --validate`), so migrated tests have to.
+`score.mjs` does not rely on vitestify, as its `--check` is part of what is evaluated. It compares titles and statuses to a run of Jest on the original workspace, runs tests 3 times to find flaky ones, looks for leftovers and lost assertions, and injects bugs in the code under test: 58 with React, 55 with Angular. Jest catches all of them (`node score.mjs --validate --workspace react|angular`), so migrated tests have to.
 
-## Results
+With Angular, 16 of the bugs are about change detection, and the score also checks that each project still runs with zone.js, or without.
+
+## Results: React
 
 Two rounds, on the same model. Averages:
 
@@ -55,6 +61,30 @@ Between rounds, vitestify changed (one subagent per project, `--cleanup`, tests 
 - **vitestify is not safer here.** It changed 3 titles per run (`%p` sorts keys, `%j` does not). In one run, a subagent removed `act` around an update. The next assertion then passed before the component was updated, and `--check` did not see it.
 
 The last two runs of `vitestify` happened before these fixes: snapshots are renamed so that Vitest compares them, and `--check` warns about renamed tests and lost `act` calls.
+
+## Results: Angular
+
+Two runs per arm, one at a time. The last column is vitestify after a fix that these runs led to. Averages:
+
+|                             | `bare`    | `agent`   | `vitestify` | `vitestify`, fixed |
+| --------------------------- | --------- | --------- | ----------- | ------------------ |
+| Time (min)                  | 10.6      | 7.8       | 5.7         | 4.8                |
+| Cost (USD)                  | 1.31      | 1.17      | 1.23        | 1.30               |
+| Output tokens               | 52,903    | 47,305    | 47,314      | 52,091             |
+| Total tokens                | 2,255,329 | 1,986,242 | 2,044,597   | 1,973,915          |
+| Peak context                | 153,075   | 151,398   | 62,122      | 67,559             |
+| Green reruns                | 6/6       | 6/6       | 6/6         | 6/6                |
+| Mutants caught              | 110/110   | 110/110   | 110/110     | 110/110            |
+| Projects that changed zones | 0         | 0         | 0           | 0                  |
+| `querySelector` left / run  | 5         | 0.5       | 12.5        | 0.5                |
+| Retrying assertions / run   | 122.5     | 90        | 48          | 78                 |
+
+In all runs, the 112 tests are there with the same titles and pass, and nothing is left from Jest, Testing Library, nor jsdom.
+
+- **Same conclusion as React**: all arms are correct, vitestify is faster and has a smaller peak context, and it is not cheaper.
+- **vitestify made tests less idiomatic, until it was fixed.** It did not report elements that tests query by hand, and told agents not to look for more. The other arms did better without it.
+- **Only 1 run in 8 reported the change detection bug** that a test hides: a `bare` one.
+- **Before this workspace existed, vitestify turned zone.js projects into zoneless ones**, and tests were still passing.
 
 ## Limits
 

@@ -1,0 +1,55 @@
+{
+  "arm": "vitestify",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 4.4,
+    "costUsd": 1.22,
+    "turns": 18,
+    "toolCalls": {
+      "Bash": 43,
+      "Agent": 3,
+      "Read": 1,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 47325,
+      "thinking": 16912,
+      "input": 96,
+      "cacheWrite": 208485,
+      "cacheRead": 1601400,
+      "total": 1857306,
+      "requests": 48,
+      "peakContext": 66509
+    },
+    "permissionDenials": 0,
+    "summary": "All 112 tests now run on Vitest in headless Chromium: the same count as on Jest, and `vitestify --check` reports the migration is done. Nothing is committed.\n\n| Project | Tests passing |\n| --- | --- |\n| `appointments/feature` | 26 |\n| `documents/feature` | 47 |\n| `shared/ng-ui` | 39 |\n\nEach project has its own `vitest.config.mts` and compiles Angular with `@analogjs/vite-plugin-angular`. Jest, jsdom and Testing Library are gone from the dependencies and config files. The lockfile only still names `jsdom` as an optional peer of Vitest, without installing it. Playwright stays at 1.63.0.\n\n**Exceptions to the browser-mode rules.** The check lists 16 `vitestify-ignore` comments for review:\n- **Fake timers (15):** some actions still fire synthetic events, and some assertions don't retry. Browser actions and retrying assertions move the fake clock, so a wrong duration could pass. These are in the autocomplete, confirm button, tooltip, inactivity banner and countdown tests, and in the documents page object.\n- **Stubbed child (1):** `appointment-page.spec.ts` still uses `triggerEventHandler` to fire a stub's output, which a user can't do.\n\n**Changes to how tests are written** (titles are unchanged):\n- The debounce test in `document-search.spec.ts` uses Vitest fake timers instead of `fakeAsync`.\n- In `ng-ui`, string templates became small host components, and substring text checks now use `toMatchTextContent`.\n- The tooltip test \"shows nothing without text\" gained one focus assertion.\n- The calendar snapshot's content is the same; only its header and key changed to Vitest's format.\n\n**Outside the tests:**\n- The root `test` script now runs the three projects one after another.\n- `tsconfig.base.json` now uses `vitest/globals` types instead of the Jest ones.\n\n**Still there, not blocking:**\n- Type-checking `appointments/feature` shows 9 `rootDir` errors, the same number as before the migration.\n- Vite warns that `vite-tsconfig-paths` could be replaced by its built-in `resolve.tsconfigPaths` option.\n- `@testmex/vitestify` is still a dev dependency, pointing to a local file in `/tmp`, and the `.vitestify/` folder is still there. Remove both before committing if you don't want to keep them."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}

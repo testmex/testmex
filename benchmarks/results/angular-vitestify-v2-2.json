@@ -1,0 +1,54 @@
+{
+  "arm": "vitestify",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 5.2,
+    "costUsd": 1.38,
+    "turns": 20,
+    "toolCalls": {
+      "Bash": 46,
+      "Agent": 3,
+      "SubagentHandback": 3
+    },
+    "tokens": {
+      "output": 56857,
+      "thinking": 22757,
+      "input": 98,
+      "cacheWrite": 224009,
+      "cacheRead": 1809559,
+      "total": 2090523,
+      "requests": 49,
+      "peakContext": 68609
+    },
+    "permissionDenials": 0,
+    "summary": "All the tests now run on Vitest browser mode (headless Chromium), and Jest, Testing Library and jsdom are gone. Running `npx vitest run --config vitest.config.mts` from each project passes:\n\n| Project | Tests |\n| --- | --- |\n| `shared/ng-ui` | 39 passed |\n| `documents/feature` | 47 passed |\n| `appointments/feature` | 26 passed |\n\nThat's 112 tests, the same count as on Jest, and the vitestify check confirms the migration. I didn't commit, edit the code under test, upgrade Playwright or download browsers.\n\n**Where real browser actions or retrying assertions aren't used.** There are 23 `vitestify-ignore` comments, each with its reason:\n- **Fake timers (22):** real actions and retrying assertions move the fake clock, so exact-timing tests would break or pass with a wrong time. These tests dispatch events directly (in `tooltip`, `autocomplete`, `confirm-button` and the documents page object) or assert without retrying (`countdown`, `document-search`, `inactivity-banner`, `confirm-button`).\n- **Stubbed child (1):** `appointment-page.spec.ts` emits the stub's `booked` output directly, because no user action can trigger it.\n\n**Changes worth a look**\n- **Current page test:** locators can't filter by `aria-current`, so `pagination.spec.ts` filters the buttons itself. It still requires exactly one marked button, as the old query did.\n- **Snapshot:** in the appointment calendar snapshot, the diff shows only the header and the test key changing.\n- **Root files:** `npm test` now runs the three projects one after another. `tsconfig.base.json` now loads `vitest/globals` types instead of the Jest ones.\n\n**Left as is**\n- **Type check:** `tsc` on `appointments/feature` reports `rootDir` errors (TS6059) because it imports `ng-ui` source. I saw no other type errors, and didn't check whether these happened before the migration.\n- **Vite warning:** it suggests replacing `vite-tsconfig-paths` with the built-in `resolve.tsconfigPaths`.\n- **Migration tool:** `@testmex/vitestify` is still in `devDependencies`, pointing to a `/tmp` tarball, so remove it before committing."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": []
+    }
+  }
+}
