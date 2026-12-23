@@ -47,6 +47,7 @@ The check exits with an error as long as something is off:
 - **missing, unexpected, or renamed tests**, compared to what Jest ran. Test names come from the runners, so `it.each` cases count.
 - **tests that are newly skipped**
 - **tests that make fewer assertions** than before
+- **snapshots that Vitest wrote again** instead of comparing them to the ones from Jest
 - **failing tests**, or a test report that is missing or older than the files
 
 Vitestify already ran the tests of the projects that do not need an agent.
