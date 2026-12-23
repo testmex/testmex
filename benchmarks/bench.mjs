@@ -20,6 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { measureTokens } from './measure-tokens.mjs';
 
 const WORKSPACE = join(import.meta.dirname, 'notary-workspace');
 const VITESTIFY = join(import.meta.dirname, '../packages/vitestify');
@@ -177,12 +178,6 @@ async function runAgent({ prompt, root }) {
       }
     }
   }
-  const sum = (key) =>
-    Object.values(result.modelUsage).reduce(
-      (total, usage) => total + usage[key],
-      0,
-    );
-
   return {
     outcome: result.subtype,
     minutes:
@@ -193,11 +188,7 @@ async function runAgent({ prompt, root }) {
     costUsd: Math.round(result.total_cost_usd * 100) / 100,
     turns: results.reduce((total, { num_turns }) => total + num_turns, 0),
     toolCalls,
-    tokens: {
-      output: sum('outputTokens'),
-      input: sum('inputTokens') + sum('cacheCreationInputTokens'),
-      cacheRead: sum('cacheReadInputTokens'),
-    },
+    tokens: measureTokens(events),
     permissionDenials: result.permission_denials?.length ?? 0,
     summary: result.result,
   };

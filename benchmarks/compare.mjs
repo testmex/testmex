@@ -11,9 +11,14 @@ const ROWS = {
   'Agent turns': ({ agent }) => agent.turns,
   'Tool calls': ({ agent }) =>
     Object.values(agent.toolCalls).reduce((total, count) => total + count, 0),
-  'Output tokens': ({ agent }) => agent.tokens.output,
-  'Input tokens (not cached)': ({ agent }) => agent.tokens.input,
-  'Input tokens (cached)': ({ agent }) => agent.tokens.cacheRead,
+  'API requests': ({ agent }) => agent.tokens.requests,
+  'Tokens: output': ({ agent }) => format(agent.tokens.output),
+  'Tokens: of which thinking': ({ agent }) => format(agent.tokens.thinking),
+  'Tokens: new input (cache writes)': ({ agent }) =>
+    format(agent.tokens.input + agent.tokens.cacheWrite),
+  'Tokens: cache reads': ({ agent }) => format(agent.tokens.cacheRead),
+  'Tokens: total': ({ agent }) => format(agent.tokens.total),
+  'Peak context (tokens)': ({ agent }) => format(agent.tokens.peakContext),
   'Tests passing': ({ score: { tests } }) =>
     `${tests.passed}/${tests.before - tests.skippedBefore}`,
   'Tests missing / unexpected': ({ score: { tests } }) =>
@@ -43,6 +48,10 @@ const runs = readdirSync(RESULTS)
 
 console.log(`| | ${runs.map(({ name }) => name).join(' | ')} |`);
 console.log(`| --- | ${runs.map(() => '---').join(' | ')} |`);
-for (const [label, format] of Object.entries(ROWS)) {
-  console.log(`| ${label} | ${runs.map(format).join(' | ')} |`);
+for (const [label, getValue] of Object.entries(ROWS)) {
+  console.log(`| ${label} | ${runs.map(getValue).join(' | ')} |`);
+}
+
+function format(count) {
+  return count.toLocaleString('en-US');
 }
