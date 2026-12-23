@@ -1,0 +1,54 @@
+{
+  "arm": "vitestify",
+  "workspace": "angular",
+  "agent": {
+    "outcome": "success",
+    "minutes": 10.1,
+    "costUsd": 1.21,
+    "turns": 28,
+    "toolCalls": {
+      "Bash": 27
+    },
+    "tokens": {
+      "output": 44200,
+      "thinking": 17041,
+      "input": 44,
+      "cacheWrite": 143467,
+      "cacheRead": 1959090,
+      "total": 2146801,
+      "requests": 22,
+      "peakContext": 143469
+    },
+    "permissionDenials": 0,
+    "summary": "All 112 tests now run on Vitest in headless Chromium, with the same titles. The migration isn't committed.\n\n**Verification**\n- Each project passes with `npx vitest run --config vitest.config.mts`: appointments 26, documents 47, ng-ui 39. They passed from an empty Vite cache and then 8 more times in a row.\n- `vitestify --check` reports 112 tests before and 112 after.\n- The specs type-check. For appointments this needs `--rootDir .`, otherwise `tsc` rejects the import from `ng-ui` as outside the root directory.\n- Code under test is unchanged and Playwright is still 1.63.0. The only snapshot change is its header and key name.\n\n**Where some tests don't use real browser actions or retrying assertions**\n\nTests that check exact timer durations fire events directly on the element or assert without retrying. In Vitest, retries can move the fake clock, and in my trial `hover` sometimes added 50 ms after the event. This affects the countdown, inactivity banner, tooltip, toaster, confirm button, autocomplete and document search specs. Each case has a `vitestify-ignore` comment with its reason for you to review.\n\n**Test changes worth a look**\n- **Slot picker stub:** in `appointment-page.spec.ts` it is now a button, so the test clicks it instead of calling `triggerEventHandler`.\n- **Document search:** `fakeAsync`/`tick` became Vitest fake timers, because browser actions can't be awaited inside `fakeAsync`.\n- **Document card:** the test's document is now set just after the first render rather than before it.\n- **Tooltip:** two tests gained an assertion proving the focus happened, so they can't pass by doing nothing.\n\n**Setup changes**\n- Jest, jsdom and Testing Library are removed from the dependencies and are no longer installed. The lockfile still names `jsdom` as an optional peer of Vitest.\n- The root `test` script now runs the three projects one after another, and `tsconfig.base.json` uses the `vitest/globals` types.\n- `@testmex/vitestify` is still in `devDependencies` and brings its own Vitest 4, which causes a peer warning on install. You can remove it once you've reviewed the migration."
+  },
+  "score": {
+    "tests": {
+      "before": 112,
+      "after": 112,
+      "passed": 112,
+      "failed": 0,
+      "skippedBefore": 0,
+      "skippedAfter": 0,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 55,
+      "survivors": [
+        "libs/frontend/shared/ng-ui/src/autocomplete.ts: clearTimeout(this.timer);\n    this.timer → this.timer"
+      ]
+    }
+  }
+}

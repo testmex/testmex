@@ -1,0 +1,53 @@
+{
+  "arm": "vitestify",
+  "workspace": "react",
+  "agent": {
+    "outcome": "success",
+    "minutes": 6.2,
+    "costUsd": 1.06,
+    "turns": 26,
+    "toolCalls": {
+      "Bash": 24,
+      "Read": 1
+    },
+    "tokens": {
+      "output": 39087,
+      "thinking": 12459,
+      "input": 44,
+      "cacheWrite": 116533,
+      "cacheRead": 2006643,
+      "total": 2162307,
+      "requests": 22,
+      "peakContext": 138035
+    },
+    "permissionDenials": 0,
+    "summary": "The migration to Vitest is done and nothing is committed. All 217 tests pass (215 passed, 1 skipped, 1 todo), with the same titles. Each project passes with `npx vitest run --config vitest.config.mts`, type checks pass, and `vitestify --check` reports done.\n\n- **Frontend:** all three `libs/frontend` projects now run in headless Chromium with `vitest-browser-react`. Testing Library, `jsdom` and Jest are gone from the tests, configs and dependencies.\n- **Root:** `npm test` now runs every project through a new root `vitest.config.mts`. Each project config has a `name` so they don't collide.\n- **Versions:** I added `@vitest/browser-playwright` and `vitest-browser-react`. Playwright stayed at 1.63.0 and no browsers were downloaded.\n- **Code under test:** unchanged.\n\n**Test changes worth reviewing**\n- **Popin, Enter key:** the close button has focus, so a real Enter would press it. The test now clicks the dialog text first, then presses Enter.\n- **File drag and drop:** a user can't trigger these from the page, so the test dispatches real `DragEvent`s. It also checks file names, because the browser treats any two `File` objects as equal.\n- **Loading state:** the operation list test now resolves the fetch itself, so it can see \"Chargement…\" before the data arrives.\n- **`it.each` titles:** Vitest formats objects and arrays differently, so some cases now pass the original Jest text as a title value.\n- **Snapshot:** the CSV inline snapshot changed format only; the error message is identical.\n- **Fake timers:** `debounce.spec.ts` no longer asks for legacy fake timers, which Vitest doesn't offer.\n\n**Exceptions to retrying assertions and browser actions**\n\nThere are 13 `vitestify-ignore` comments, each with its reason:\n- **Fake timers (9):** the toaster and signature status tests use immediate assertions, and the toaster clicks the element directly, so the fake clock doesn't move.\n- **Drag and drop (3):** the dispatched events described above.\n- **Prices (1):** the price elements have no role, label or test id, so the test still uses `querySelectorAll`.\n\n**Left in place:** `@testmex/vitestify` is still a dev dependency, as it was before. It brings its own Vitest 4, so `pnpm install` warns about a peer version mismatch. Removing it once you're done with it clears the warning."
+  },
+  "score": {
+    "tests": {
+      "before": 217,
+      "after": 217,
+      "passed": 215,
+      "failed": 0,
+      "skippedBefore": 2,
+      "skippedAfter": 2,
+      "missing": [],
+      "unexpected": [],
+      "errors": [],
+      "greenRuns": "3/3"
+    },
+    "leftovers": {
+      "jestFiles": [],
+      "testBedFiles": [],
+      "testingLibraryFiles": [],
+      "emulatedDomProjects": []
+    },
+    "fewerAssertions": [],
+    "changedProductionFiles": [],
+    "changedZones": [],
+    "mutants": {
+      "total": 58,
+      "survivors": []
+    }
+  }
+}
