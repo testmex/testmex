@@ -692,6 +692,59 @@ export default {
 `);
   });
 
+  it('resolves aliases from the base tsconfig', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app').withFile(
+        WorkspaceFileMother.file({
+          appName: 'my-app',
+          content: 'export default {};',
+          fileName: 'jest.config.ts',
+          tags: [fileTags.jestConfig],
+        }).build(),
+      ),
+    );
+    await workspace.tree.write(
+      relativePath('tsconfig.base.json'),
+      '{ "compilerOptions": { "paths": { "@my/lib": ["./libs/lib.ts"] } } }',
+    );
+
+    await transform(workspace);
+
+    expect(
+      await workspace.tree.maybeReadFile(
+        relativePath('apps/my-app/vitest.config.mts'),
+      ),
+    ).toContain(`tsconfigPaths({ projects: ['../../tsconfig.base.json'] }),`);
+  });
+
+  it('escapes slashes of moduleNameMapper patterns', async () => {
+    const workspace = createTestingWorkspace(
+      WorkspaceMother.withApp('my-app').withFile(
+        WorkspaceFileMother.file({
+          appName: 'my-app',
+          content: `\
+export default {
+  moduleNameMapper: {
+    '^.*/(user|order)-map$': '<rootDir>/testing/$1.json',
+    '^.+\\\\.svg$': '<rootDir>/testing/svg.js',
+  },
+};
+`,
+          fileName: 'jest.config.ts',
+          tags: [fileTags.jestConfig],
+        }).build(),
+      ),
+    );
+
+    await transform(workspace);
+
+    const config = await workspace.tree.maybeReadFile(
+      relativePath('apps/my-app/vitest.config.mts'),
+    );
+    expect.soft(config).toContain('find: /^.*\\/(user|order)-map$/,');
+    expect.soft(config).toContain('find: /^.+\\.svg$/,');
+  });
+
   it('generates testing-library.setup.ts when react testing library is detected', async () => {
     const workspace = createTestingWorkspace(
       WorkspaceMother.withApp('my-app')

@@ -1,4 +1,5 @@
-import { dirname, join } from 'node:path/posix';
+import type { SgNode } from '@ast-grep/napi';
+import { dirname, join, relative } from 'node:path/posix';
 import type {
   FileInfoWithProjects,
   WorkspaceTree,
@@ -34,6 +35,7 @@ afterEach(() => {
 });
 `;
 const TESTING_LIBRARY_SETUP_FILE_NAME = 'testing-library.setup.ts';
+const TSCONFIG_BASE_PATH = relativePath('tsconfig.base.json');
 const VITEST_CONFIG_FILE_NAME = 'vitest.config.mts';
 const VITEST_CONFIG_ALTERNATIVE_FILE_NAMES = [
   VITEST_CONFIG_FILE_NAME,
@@ -257,10 +259,7 @@ async function _analyzeJestConfig(
       ?.child(2)
       ?.findAll({ rule: { kind: 'pair' } })
       .map((pair) => {
-        const find = pair
-          .child(0)
-          ?.find({ rule: { kind: 'string_fragment' } })
-          ?.text();
+        const find = _parseString(pair.child(0));
         const replacement = pair
           .child(2)
           ?.find({ rule: { kind: 'string_fragment' } })
@@ -273,6 +272,13 @@ async function _analyzeJestConfig(
         return { find, replacement };
       })
       .filter((mapping) => mapping != null) ?? [];
+}
+
+/** `string_fragment` nodes can't be used here as they stop at escape sequences. */
+function _parseString(node: SgNode | null): string | undefined {
+  return node?.kind() === 'string'
+    ? node.text().slice(1, -1).replace(/\\(.)/g, '$1')
+    : undefined;
 }
 
 interface JestModuleNameMapping {
@@ -320,7 +326,8 @@ ${moduleNameMappings
 
 function _formatModuleNameMapperFind({ find }: { find: string }): string {
   if (find.startsWith('^') || find.endsWith('$')) {
-    return `/${find}/`;
+    /* This escapes slashes. */
+    return String(new RegExp(find));
   }
 
   return JSON.stringify(find);
@@ -512,6 +519,21 @@ function _findAngularTestEnvOptions(jestSetupContent: string): string[] {
     .map((pair) => pair.text());
 }
 
+/**
+ * By default, aliases are only resolved from the files that the tsconfigs of the
+ * project include. The base tsconfig applies to all files, as with Jest in Nx.
+ */
+async function _formatTsconfigPathsOptions({
+  projectPath,
+  tree,
+}: VitestConfigTransformContext): Promise<string> {
+  const content = await tree.maybeReadFile(TSCONFIG_BASE_PATH);
+
+  return content?.includes('"paths"')
+    ? `{ projects: ['${relative(projectPath, TSCONFIG_BASE_PATH)}'] }`
+    : '';
+}
+
 async function _writeVitestConfig(
   context: VitestConfigTransformContext,
   workspace: WritableWorkspace,
@@ -535,7 +557,7 @@ async function _writeVitestConfig(
   plugins: [
 ${analogPlugin}\
 ${reactPlugin}\
-    tsconfigPaths(),
+    tsconfigPaths(${await _formatTsconfigPathsOptions(context)}),
   ],`;
 
   const setupFilesBlock =
