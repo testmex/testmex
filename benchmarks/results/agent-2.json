@@ -26,14 +26,14 @@
     "tests": {
       "before": 217,
       "after": 217,
-      "passed": 214,
-      "failed": 1,
+      "passed": 215,
+      "failed": 0,
       "skippedBefore": 2,
       "skippedAfter": 2,
       "missing": [],
       "unexpected": [],
       "errors": [],
-      "greenRuns": "1/3"
+      "greenRuns": "3/3"
     },
     "leftovers": {
       "jestFiles": [],
@@ -44,7 +44,7 @@
     "changedProductionFiles": [],
     "mutants": {
       "total": 58,
-      "survivors": "not measured: tests are failing"
+      "survivors": []
     }
   }
 }

@@ -40,12 +40,7 @@
       "testingLibraryFiles": [],
       "emulatedDomProjects": []
     },
-    "fewerAssertions": [
-      "libs/frontend/operations/feature/src/operation-list.spec.tsx: 14 → 13",
-      "libs/frontend/operations/feature/src/operation-wizard.spec.tsx: 14 → 13",
-      "libs/frontend/shared/ui/src/select-field.spec.tsx: 7 → 6",
-      "libs/frontend/signatures/feature/src/responsive-toolbar.spec.tsx: 6 → 5"
-    ],
+    "fewerAssertions": [],
     "changedProductionFiles": [],
     "mutants": {
       "total": 58,
