@@ -1,0 +1,26 @@
+{
+  "name": "clean-2",
+  "outcome": "success",
+  "minutes": 1.4,
+  "costUsd": 0.54,
+  "turns": 19,
+  "tokens": {
+    "output": 10954,
+    "thinking": 5044,
+    "input": 28,
+    "cacheWrite": 88601,
+    "cacheRead": 796178,
+    "total": 895761,
+    "requests": 14,
+    "peakContext": 110861
+  },
+  "changedFiles": [],
+  "findings": [
+    {
+      "path": "package.json",
+      "line": 20,
+      "reason": "Leftover dev dependency: @swc/core is not referenced by any config, script or test, and unplugin-swc is not used. It was most likely the Jest transformer's dependency (@swc/jest). MIGRATION.md step 7 says to remove dependencies that are not used anymore; update pnpm-lock.yaml with it."
+    }
+  ],
+  "summary": "I found one thing left to migrate, a leftover dependency, and wrote it to `findings.json`.\n\n| Path | Line | Finding |\n|---|---|---|\n| `package.json` | 20 | `@swc/core` is referenced nowhere else (apart from its lockfile entry), and `unplugin-swc` isn't used. |\n\nI infer it was there for Jest's transformer (`@swc/jest`), but the single-commit history can't confirm that. Step 7 of `MIGRATION.md` says to remove unused dependencies.\n\nI found no remaining Jest or Testing Library imports, configs, setup files or API calls in the tests, helpers or configs. The `vitestify-ignore` exceptions are left out, as you asked.\n\n**How I checked:**\n- **Searches:** I searched the workspace for old APIs and browser-mode leftovers.\n- **Reading:** I read the tests and helpers for one set of projects (API app, contracts, files, shared libraries, signatures and operations).\n- **Comparison:** I compared the other domain copies against each other by script. The comparison hides some details, such as string values, so it isn't a line-by-line read of every file.\n- **Not run:** I didn't run the tests, since you said they pass.\n\n**Judgement calls I didn't report:**\n- **`accordion.spec.tsx`:** it gets the button with `container.querySelector('button')`. `MIGRATION.md` prefers a role query, so `getByRole('button')` would be a small improvement. It still uses the guide's last-resort locator form, so I didn't count it as unmigrated.\n- **`storage-factory-namespace.spec.ts`:** it spies on a module namespace, which only fails in a browser. This test runs in Node.\n- **`jest` text matches:** the ones left are a history note in `docs/adr/0007-vitest.md` and a test string in one `slugify.spec.ts`."
+}

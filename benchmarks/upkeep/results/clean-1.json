@@ -1,0 +1,26 @@
+{
+  "name": "clean-1",
+  "outcome": "success",
+  "minutes": 1.2,
+  "costUsd": 0.56,
+  "turns": 15,
+  "tokens": {
+    "output": 10058,
+    "thinking": 5886,
+    "input": 20,
+    "cacheWrite": 100861,
+    "cacheRead": 585077,
+    "total": 696016,
+    "requests": 10,
+    "peakContext": 123121
+  },
+  "changedFiles": [],
+  "findings": [
+    {
+      "path": "package.json",
+      "line": 20,
+      "reason": "Unused devDependency left over from the Jest setup: nothing imports or configures @swc/core (no unplugin-swc, no .swcrc, no config referencing it, no other package depending on it in the lockfile). MIGRATION.md step 7 says to remove dependencies that are not used anymore."
+    }
+  ],
+  "summary": "One thing is left to migrate: `@swc/core` at `package.json:20` is an unused dev dependency, which step 7 of MIGRATION.md says to remove. Nothing imports or configures it, there's no `unplugin-swc` or `.swcrc`, and no other package in the lockfile depends on it. My guess is that it was there for the Jest transform.\n\nI wrote that entry to `findings.json` and changed nothing else.\n\nI found no other Jest or Testing Library leftovers in tests, helpers, configs or dependencies. These looked suspicious but don't need migrating:\n\n- **`storage-factory-namespace.spec.ts` (lease files):** it uses `vi.spyOn` on a module namespace. MIGRATION.md only rules that out in browser mode, and this test runs in Node.\n- **`toHaveTextContent` in the money-field and pagination tests:** in Vitest 5 it's an exact match, so these assertions are not weaker.\n- **`querySelector` turned into locators (e.g. accordion, popin):** the guide allows this as a last resort. Some could use roles instead, such as the accordion button, but that would be a style improvement.\n\n**Limits of this check:**\n- The domain copies are nearly identical, so I compared them by script (ignoring domain names) and read one representative of each test, helper and test config, plus the outliers.\n- I didn't rerun the tests; I relied on your statement that they pass.\n- The repo has a single commit and no Jest version to compare with, so I couldn't confirm that test titles, counts or assertions match the originals. That includes the `it.skip` and `it.todo` in the `csv.spec.ts` files."
+}

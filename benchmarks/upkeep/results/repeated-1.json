@@ -1,0 +1,151 @@
+{
+  "name": "repeated-1",
+  "outcome": "success",
+  "minutes": 1.4,
+  "costUsd": 0.41,
+  "turns": 17,
+  "tokens": {
+    "output": 11688,
+    "thinking": 3941,
+    "input": 22,
+    "cacheWrite": 59391,
+    "cacheRead": 552156,
+    "total": 623257,
+    "requests": 11,
+    "peakContext": 81651
+  },
+  "changedFiles": [],
+  "findings": [
+    {
+      "path": "jest.preset.js",
+      "line": null,
+      "reason": "Leftover Jest preset: remove it."
+    },
+    {
+      "path": "libs/crossplatform/mortgage-legals/core/jest.config.ts",
+      "line": null,
+      "reason": "Leftover Jest config (the project has a vitest.config.mts): remove it."
+    },
+    {
+      "path": "libs/frontend/inheritance-signatures/feature/jest.setup.ts",
+      "line": 1,
+      "reason": "Leftover Jest setup file importing @testing-library/jest-dom; not referenced by the Vitest config: remove it."
+    },
+    {
+      "path": "libs/backend/auction-files/infra/src/file-namer.jest.cts",
+      "line": 3,
+      "reason": "Unmigrated Jest test (jest.mock, Jest globals). It does not match the Vitest include, so it never runs: migrate it to a Vitest spec."
+    },
+    {
+      "path": "libs/backend/pledges/feature/src/signature-provider.spec.ts",
+      "line": 11,
+      "reason": "jest.Mocked<T> type: use Mocked<T> from vitest."
+    },
+    {
+      "path": "libs/backend/inventories/feature/tsconfig.json",
+      "line": 3,
+      "reason": "\"jest\" is still listed in compilerOptions.types."
+    },
+    {
+      "path": "libs/crossplatform/company-shared/util/src/csv.spec.ts",
+      "line": 1,
+      "reason": "Uses describe, it and expect as globals: import them from vitest."
+    },
+    {
+      "path": "libs/crossplatform/company-shared/util/vitest.config.mts",
+      "line": 11,
+      "reason": "globals: true is only there for csv.spec.ts, which does not import from vitest (no Angular or fakeAsync here): remove it once the imports are added."
+    },
+    {
+      "path": "libs/frontend/mortgage-shared/ui/src/accordion.spec.tsx",
+      "line": 2,
+      "reason": "Still on Testing Library (render, screen, fireEvent, cleanup): migrate to browser mode with vitest-browser-react, locators and expect.element."
+    },
+    {
+      "path": "libs/frontend/divorce-notices/ui/src/notice.spec.tsx",
+      "line": 2,
+      "reason": "Still on Testing Library (render, screen, synchronous textContent assertion): migrate to browser mode."
+    },
+    {
+      "path": "libs/frontend/divorce-notices/ui/vitest.config.mts",
+      "line": 10,
+      "reason": "environment: 'jsdom': replace with browser mode (playwright provider and React optimizeDeps)."
+    },
+    {
+      "path": "libs/frontend/parcels/feature/src/use-selection.spec.ts",
+      "line": 2,
+      "reason": "act and renderHook from @testing-library/react: use renderHook from vitest-browser-react and await it and act."
+    },
+    {
+      "path": "libs/frontend/inheritance-shared/ui/src/tooltip.spec.tsx",
+      "line": 3,
+      "reason": "userEvent imported from @testing-library/user-event: import it from vitest/browser."
+    },
+    {
+      "path": "libs/frontend/lease-shared/ui/src/select-field.spec.tsx",
+      "line": 5,
+      "reason": "waitFor from @testing-library/react (used at line 33): remove it; after the awaited action assert directly with expect(onChange).toHaveBeenCalledTimes(1)."
+    },
+    {
+      "path": "libs/frontend/program-signatures/feature/vitest.config.mts",
+      "line": 15,
+      "reason": "setupFiles still loads '@testing-library/jest-dom/vitest': remove it."
+    },
+    {
+      "path": "libs/frontend/auction-shared/ui/src/pagination.spec.tsx",
+      "line": 28,
+      "reason": "Synchronous DOM read expect(...textContent).toBe('2'): use await expect.element(locator).toHaveTextContent('2')."
+    },
+    {
+      "path": "libs/frontend/companies/feature/src/testing/app.driver.ts",
+      "line": 32,
+      "reason": "clickOn dispatches a synthetic click with dispatchEvent: use await button.click()."
+    },
+    {
+      "path": "libs/frontend/donation-signatures/feature/src/signers-form.spec.tsx",
+      "line": 26,
+      "reason": "Synthetic element().click() without vitestify-ignore (timers are not about a duration here): use await locator.click()."
+    },
+    {
+      "path": "package.json",
+      "line": 20,
+      "reason": "@swc/core only served the Jest SWC transform (jest.preset.js); no Vitest config uses it: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 21,
+      "reason": "Dependency @testing-library/dom is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 22,
+      "reason": "Dependency @testing-library/jest-dom is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 23,
+      "reason": "Dependency @testing-library/react is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 24,
+      "reason": "Dependency @testing-library/user-event is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 25,
+      "reason": "Dependency @types/jest is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 32,
+      "reason": "Dependency jest is no longer needed after the migration: remove it."
+    },
+    {
+      "path": "package.json",
+      "line": 33,
+      "reason": "Dependency jsdom is no longer needed after the migration: remove it."
+    }
+  ],
+  "summary": "Yes, the migration isn't finished. I wrote 26 entries to `findings.json` and changed nothing else.\n\n| Area | What's left |\n|---|---|\n| **Test never running** | `auction-files/infra/src/file-namer.jest.cts` is still a Jest test. Vitest's `include` doesn't match it, so \"all tests pass\" doesn't cover it. |\n| **Testing Library and jsdom** | The `accordion`, `notice` and `use-selection` specs are still on Testing Library. `tooltip` and `select-field` still import `userEvent` or `waitFor` from it. |\n| **Configs** | `divorce-notices` still uses `jsdom`, and `program-signatures` still loads `jest-dom`. |\n| **Browser-mode recipes** | There are synthetic clicks in the `companies` app driver and the `donation-signatures` signers form, and a DOM read that doesn't retry in the `auction-shared` pagination spec. |\n| **Jest leftovers** | `jest.preset.js`, one `jest.config.ts`, one `jest.setup.ts`, a `jest.Mocked` type and `\"jest\"` in one `tsconfig.json`. |\n| **Globals** | `company-shared/util/src/csv.spec.ts` doesn't import from `vitest`, so its config still needs `globals: true`. These are two entries. |\n| **Dependencies** | 8 entries in `package.json`: Jest, its types, jsdom, the four Testing Library packages and `@swc/core`, which only the Jest preset needed. |\n\n**How I checked:** I searched the tracked files for leftover patterns and compared the near-identical copies across domains to find the ones that differ. I didn't run any tests.\n\n**Not reported:**\n- The `it.skip` and `it.todo` in the `csv.spec.ts` files appear the same way in every domain, so I assumed they date from Jest. I couldn't confirm that against a Jest run.\n- Exceptions marked `vitestify-ignore` are left out, as you asked.\n- `docs/adr/0007-vitest.md` mentions Jest only as history."
+}

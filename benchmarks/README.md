@@ -18,6 +18,7 @@ Averages, with the latest version of each arm:
 - **All arms finish the migration**, with all tests passing. vitestify makes it faster with subagents, not safer.
 - **Without subagents, vitestify loses its lead on time and context**, and gets a bit cheaper.
 - **A few migrated tests pass for the wrong reason**, in most arms: see [wrong reasons](./reports/wrong-reasons.md).
+- **To keep a migrated repository up to date**, both find the same leftovers: for free with vitestify (2 s to detect, but its report runs all tests, which takes minutes), in 2 min for about $0.60 with an agent. See [upkeep](./reports/upkeep.md).
 
 Details: [React](./reports/react.md), [Angular](./reports/angular.md), [limits](./reports/limits.md).
 
